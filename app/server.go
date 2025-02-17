@@ -19,15 +19,21 @@ func main() {
 			fmt.Println("Error accepting connection: ", err.Error())
 			os.Exit(1)
 		}
-		defer func(conn net.Conn) {
-			err := conn.Close()
-			if err != nil {
-				fmt.Println("Error closing connection: ", err.Error())
-			}
-		}(conn)
+		go handleConn(conn)
+	}
+}
 
+func handleConn(conn net.Conn) {
+	defer func(conn net.Conn) {
+		err := conn.Close()
+		if err != nil {
+			fmt.Println("Error closing connection: ", err.Error())
+		}
+	}(conn)
+
+	for {
 		buf := make([]byte, 1024)
-		_, err = conn.Read(buf)
+		_, err := conn.Read(buf)
 		if err != nil {
 			fmt.Println("Error reading from connection: ", err.Error())
 		}
