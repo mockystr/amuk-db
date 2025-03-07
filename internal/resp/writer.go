@@ -18,7 +18,7 @@ func (wr *Writer) WriteValue(v Value) error {
 		return err
 	}
 	_, err = wr.wr.Write(b)
-	return nil
+	return err
 }
 
 func (wr *Writer) WriteBytes(b []byte) error {

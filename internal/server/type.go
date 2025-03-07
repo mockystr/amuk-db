@@ -1,7 +1,9 @@
 package server
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/handlers"
@@ -38,31 +40,27 @@ func (h *ConnectionHandler) Handle() error {
 func (h *ConnectionHandler) handle() error {
 	cmd, err := h.GetIncomingCmd()
 	if err != nil {
-		return h.error(err)
+		if errors.Is(io.EOF, err) {
+			return nil
+		}
+		return h.writer.WriteError(err)
 	}
 
 	handler, err := h.getCmdHandler(cmd[0])
 	if handler == nil {
-		return h.error(err)
+		return h.writer.WriteError(err)
 	}
 
 	response, err := handler.Handle(cmd)
 	if err != nil {
-		return h.error(err)
+		return h.writer.WriteError(err)
 	}
 
 	err = h.writer.WriteValue(response)
 	if err != nil {
-		return h.error(err)
+		return h.writer.WriteError(err)
 	}
 
-	return nil
-}
-
-func (h *ConnectionHandler) error(err error) error {
-	if writeErr := h.writer.WriteError(err); writeErr != nil {
-		return writeErr
-	}
 	return nil
 }
 

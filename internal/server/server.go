@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 
+	"github.com/codecrafters-io/redis-starter-go/internal/handlers"
 	"github.com/codecrafters-io/redis-starter-go/internal/resp"
 )
 
@@ -49,17 +50,12 @@ func (s *Server) handleConn(netConn net.Conn) error {
 	//}()
 	//
 
-	reader := resp.NewReader(netConn)
-	for {
-		fmt.Println(reader.ReadValue())
-	}
-
-	//connHandler := NewConnectionHandler(
-	//	resp.NewReader(netConn),
-	//	resp.NewWriter(netConn),
-	//	map[string]handlers.CmdHandler{
-	//		"ECHO": handlers.NewEchoHandler(),
-	//	},
-	//)
-	//return connHandler.Handle()
+	connHandler := NewConnectionHandler(
+		resp.NewReader(netConn),
+		resp.NewWriter(netConn),
+		map[string]handlers.CmdHandler{
+			"ECHO": handlers.NewEchoHandler(),
+		},
+	)
+	return connHandler.Handle()
 }
