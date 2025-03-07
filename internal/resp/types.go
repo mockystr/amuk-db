@@ -1,7 +1,5 @@
 package resp
 
-var nullValue = Value{null: true}
-
 type errProtocol struct {
 	msg string
 }
@@ -9,3 +7,8 @@ type errProtocol struct {
 func (err errProtocol) Error() string {
 	return "Protocol error: " + err.msg
 }
+
+var (
+	nullValue = Value{null: true}
+	PongValue = Value{typ: BulkStringType, str: []byte("PONG")}
+)
