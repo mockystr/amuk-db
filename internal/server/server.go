@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net"
 	"os"
+
+	"github.com/codecrafters-io/redis-starter-go/internal/resp"
 )
 
 type Server struct {
@@ -36,29 +38,6 @@ func (s *Server) Run() {
 }
 
 func (s *Server) handleConn(netConn net.Conn) error {
-	//buf := make([]byte, 1024)
-	//_, err := netConn.Read(buf)
-	//if err != nil {
-	//	fmt.Println("Error reading from connection: ", err.Error())
-	//}
-	//fmt.Println("Received message: ", string(buf))
-
-	//_, err = netConn.Write([]byte("+PONG\r\n"))
-	//if err != nil {
-	//	fmt.Println("Failed to write pong: ", err.Error())
-	//}
-
-	for i := 0; i < 5; i++ {
-		//b := make([]byte, 1024)
-		var b []byte
-		_, err := netConn.Read(b)
-		if err != nil {
-			return err
-		}
-		fmt.Println("got", string(b))
-	}
-	return nil
-
 	//defer func() {
 	//	if recovered := recover(); recovered != nil {
 	//		fmt.Println("Recovered from panic: ", recovered)
@@ -69,6 +48,12 @@ func (s *Server) handleConn(netConn net.Conn) error {
 	//	}
 	//}()
 	//
+
+	reader := resp.NewReader(netConn)
+	for {
+		fmt.Println(reader.ReadValue())
+	}
+
 	//connHandler := NewConnectionHandler(
 	//	resp.NewReader(netConn),
 	//	resp.NewWriter(netConn),

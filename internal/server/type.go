@@ -67,7 +67,7 @@ func (h *ConnectionHandler) error(err error) error {
 }
 
 func (h *ConnectionHandler) GetIncomingCmd() ([]resp.Value, error) {
-	val, _, err := h.reader.ReadValue()
+	val, err := h.reader.ReadValue()
 	if err != nil {
 		return nil, err
 	}
