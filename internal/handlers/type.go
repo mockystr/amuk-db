@@ -11,3 +11,4 @@ type CmdHandler interface {
 }
 
 var ErrNotEnoughArguments = errors.New("not enough arguments")
+var ErrInvalidSchema = errors.New("invalid schema")

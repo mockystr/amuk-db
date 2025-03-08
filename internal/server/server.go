@@ -51,15 +51,15 @@ func (s *Server) Run() {
 }
 
 func (s *Server) handleConn(netConn net.Conn) error {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			fmt.Println("Recovered from panic: ", recovered)
-		}
-		err := netConn.Close()
-		if err != nil {
-			fmt.Println("Error closing connection: ", err.Error())
-		}
-	}()
+	//defer func() {
+	//	if recovered := recover(); recovered != nil {
+	//		fmt.Println("Recovered from panic: ", recovered)
+	//	}
+	//	err := netConn.Close()
+	//	if err != nil {
+	//		fmt.Println("Error closing connection: ", err.Error())
+	//	}
+	//}()
 
 	connHandler := NewConnectionHandler(resp.NewReader(netConn), resp.NewWriter(netConn), s.handlers)
 	return connHandler.Handle()

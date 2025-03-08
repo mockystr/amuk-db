@@ -45,7 +45,11 @@ func (v Value) Error() error {
 }
 
 func (v Value) Integer() int {
-	return v.integer
+	if v.typ == IntegerType {
+		return v.integer
+	}
+	n, _ := strconv.ParseInt(v.String(), 10, 64)
+	return int(n)
 }
 
 func (v Value) Array() []Value {
