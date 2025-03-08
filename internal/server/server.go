@@ -10,10 +10,22 @@ import (
 )
 
 type Server struct {
+	options
+
+	handlers map[string]handlers.CmdHandler
 }
 
-func NewServer() *Server {
-	return &Server{}
+func NewServer(opts ...Option) *Server {
+	o := newOptions(opts...)
+	return &Server{
+		options: o,
+		handlers: map[string]handlers.CmdHandler{
+			"ECHO": handlers.NewEchoHandler(),
+			"PING": handlers.NewPingHandler(),
+			"GET":  handlers.NewGetHandler(o.repo),
+			"SET":  handlers.NewSetHandler(o.repo),
+		},
+	}
 }
 
 func (s *Server) Run() {
@@ -49,13 +61,6 @@ func (s *Server) handleConn(netConn net.Conn) error {
 		}
 	}()
 
-	connHandler := NewConnectionHandler(
-		resp.NewReader(netConn),
-		resp.NewWriter(netConn),
-		map[string]handlers.CmdHandler{
-			"ECHO": handlers.NewEchoHandler(),
-			"PING": handlers.NewPingHandler(),
-		},
-	)
+	connHandler := NewConnectionHandler(resp.NewReader(netConn), resp.NewWriter(netConn), s.handlers)
 	return connHandler.Handle()
 }

@@ -9,6 +9,7 @@ func (err errProtocol) Error() string {
 }
 
 var (
-	nullValue = Value{null: true}
+	NullValue = Value{null: true}
+	OkValue   = Value{typ: SimpleStringType, str: []byte("OK")}
 	PongValue = Value{typ: BulkStringType, str: []byte("PONG")}
 )

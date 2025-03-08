@@ -20,7 +20,7 @@ func (r *Reader) ReadValue() (Value, error) {
 
 	c, err := r.inner.ReadByte()
 	if err != nil {
-		return nullValue, err
+		return NullValue, err
 	}
 
 	switch c {
@@ -33,11 +33,11 @@ func (r *Reader) ReadValue() (Value, error) {
 	case '*':
 		val, err = r.readArrayValue()
 	default:
-		return nullValue, &errProtocol{"unknown first byte"}
+		return NullValue, &errProtocol{"unknown first byte"}
 	}
 
 	if err == io.EOF {
-		return nullValue, io.ErrUnexpectedEOF
+		return NullValue, io.ErrUnexpectedEOF
 	}
 	return val, err
 }
@@ -62,7 +62,7 @@ func (r *Reader) readSimpleValue(typ byte) (val Value, err error) {
 	var line []byte
 	line, _, err = r.readLine()
 	if err != nil {
-		return nullValue, err
+		return NullValue, err
 	}
 	return Value{typ: Type(typ), str: line}, nil
 }
@@ -71,24 +71,24 @@ func (r *Reader) readBulkValue() (Value, error) {
 	l, err := r.readInt()
 	if err != nil {
 		if _, ok := err.(*errProtocol); ok {
-			return nullValue, &errProtocol{"invalid bulk length"}
+			return NullValue, &errProtocol{"invalid bulk length"}
 		}
-		return nullValue, err
+		return NullValue, err
 	}
 	if l < 0 {
 		return Value{typ: '$', null: true}, nil
 	}
 	if l > 512*1024*1024 {
-		return nullValue, &errProtocol{"invalid bulk length"}
+		return NullValue, &errProtocol{"invalid bulk length"}
 	}
 
 	b := make([]byte, l+2)
 	_, err = io.ReadFull(r.inner, b)
 	if err != nil {
-		return nullValue, err
+		return NullValue, err
 	}
 	if b[l] != '\r' || b[l+1] != '\n' {
-		return nullValue, &errProtocol{"invalid bulk line ending"}
+		return NullValue, &errProtocol{"invalid bulk line ending"}
 	}
 	return Value{typ: '$', str: b[:l]}, nil
 }
@@ -97,9 +97,9 @@ func (r *Reader) readArrayValue() (Value, error) {
 	l, err := r.readInt()
 	if err != nil || l > 1024*1024 {
 		if _, ok := err.(*errProtocol); ok {
-			return nullValue, &errProtocol{"invalid array length"}
+			return NullValue, &errProtocol{"invalid array length"}
 		}
-		return nullValue, err
+		return NullValue, err
 	}
 	if l < 0 {
 		return Value{typ: '*', null: true}, nil
@@ -110,7 +110,7 @@ func (r *Reader) readArrayValue() (Value, error) {
 	for i := 0; i < l; i++ {
 		arrElement, err = r.ReadValue()
 		if err != nil {
-			return nullValue, err
+			return NullValue, err
 		}
 		vals[i] = arrElement
 	}
@@ -121,9 +121,9 @@ func (r *Reader) readIntegerValue() (Value, error) {
 	l, err := r.readInt()
 	if err != nil {
 		if _, ok := err.(*errProtocol); ok {
-			return nullValue, &errProtocol{"invalid integer"}
+			return NullValue, &errProtocol{"invalid integer"}
 		}
-		return nullValue, err
+		return NullValue, err
 	}
 	return Value{typ: ':', integer: l}, nil
 }
