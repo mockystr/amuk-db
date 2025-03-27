@@ -46,7 +46,7 @@ func (h *ConnectionHandler) handle() error {
 		return h.writer.WriteError(err)
 	}
 
-	handler, err := h.getCmdHandler(cmd[0])
+	handler, err := h.getCmdHandler(cmd)
 	if handler == nil {
 		return h.writer.WriteError(err)
 	}
@@ -75,8 +75,11 @@ func (h *ConnectionHandler) GetIncomingCmd() ([]resp.Value, error) {
 	return nil, fmt.Errorf("invalid incoming command")
 }
 
-func (h *ConnectionHandler) getCmdHandler(cmd resp.Value) (handlers.CmdHandler, error) {
-	if cmdHandler, ok := h.cmdRegistry[strings.ToUpper(cmd.String())]; ok {
+func (h *ConnectionHandler) getCmdHandler(cmd []resp.Value) (handlers.CmdHandler, error) {
+	if cmdHandler, ok := h.cmdRegistry[strings.ToUpper(cmd[0].String())]; ok {
+		return cmdHandler, nil
+	}
+	if cmdHandler, ok := h.cmdRegistry[strings.ToUpper(cmd[0].String()+cmd[1].String())]; ok {
 		return cmdHandler, nil
 	}
 	return nil, fmt.Errorf("unknown command: %s", cmd)

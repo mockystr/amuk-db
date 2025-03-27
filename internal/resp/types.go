@@ -1,5 +1,11 @@
 package resp
 
+var (
+	NullValue = Value{null: true}
+	OkValue   = Value{typ: SimpleStringType, str: []byte("OK")}
+	PongValue = Value{typ: BulkStringType, str: []byte("PONG")}
+)
+
 type errProtocol struct {
 	msg string
 }
@@ -8,8 +14,10 @@ func (err errProtocol) Error() string {
 	return "Protocol error: " + err.msg
 }
 
-var (
-	NullValue = Value{null: true}
-	OkValue   = Value{typ: SimpleStringType, str: []byte("OK")}
-	PongValue = Value{typ: BulkStringType, str: []byte("PONG")}
-)
+func NewBulkString(str string) Value {
+	return Value{typ: BulkStringType, str: []byte(str)}
+}
+
+func NewArray(arr []Value) Value {
+	return Value{typ: ArrayType, array: arr}
+}
