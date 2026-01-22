@@ -1,57 +1,51 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"net"
-	"os"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/handlers"
 	"github.com/codecrafters-io/redis-starter-go/internal/resp"
 )
 
 type Server struct {
 	options
-
-	handlers map[string]handlers.CmdHandler
 }
 
-func NewServer(opts ...Option) *Server {
-	o := newOptions(opts...)
+func New(opts ...Option) *Server {
+	o := options{}
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	return &Server{
 		options: o,
-		handlers: map[string]handlers.CmdHandler{
-			"ECHO":      handlers.NewEchoHandler(),
-			"PING":      handlers.NewPingHandler(),
-			"GET":       handlers.NewGetHandler(o.repo),
-			"SET":       handlers.NewSetHandler(o.repo),
-			"CONFIGGET": handlers.NewConfigGetHandler(o.config),
-		},
 	}
 }
 
-func (s *Server) Run() {
+func (s *Server) Run(ctx context.Context) error {
 	l, err := net.Listen("tcp", "0.0.0.0:6379")
 	if err != nil {
-		fmt.Println("Failed to bind to port 6379")
-		os.Exit(1)
+		return fmt.Errorf("failed to bind to port 6379")
 	}
+
+	go func() {
+		<-ctx.Done()
+		_ = l.Close()
+	}()
 
 	for {
 		conn, err := l.Accept()
 		if err != nil {
-			fmt.Println("Error accepting connection: ", err.Error())
-			os.Exit(1)
+			return fmt.Errorf("error acceping connection: %w", err)
 		}
+
 		go func() {
-			err := s.handleConn(conn)
+			connHandler := NewConnectionHandler(resp.NewReader(conn), resp.NewWriter(conn), s.commandsRegistry.Dispatch)
+			err := connHandler.Handle(ctx)
 			if err != nil {
-				fmt.Println("Error handling connection: ", err.Error())
+				s.log.Error("error while handling connection", "err", err.Error())
 			}
 		}()
 	}
-}
-
-func (s *Server) handleConn(netConn net.Conn) error {
-	connHandler := NewConnectionHandler(resp.NewReader(netConn), resp.NewWriter(netConn), s.handlers)
-	return connHandler.Handle()
 }

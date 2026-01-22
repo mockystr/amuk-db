@@ -1,15 +1,20 @@
-package simple_memory
+package memory
 
 import (
+	"context"
+	"fmt"
+	"path"
 	"sync"
 	"time"
 
+	"github.com/codecrafters-io/redis-starter-go/internal/config"
 	"github.com/codecrafters-io/redis-starter-go/internal/resp"
 )
 
 type Repo struct {
-	store map[string]Item
-	mu    sync.RWMutex
+	store  map[string]Item
+	mu     sync.RWMutex
+	config config.Contract
 }
 
 type Item struct {
@@ -17,10 +22,12 @@ type Item struct {
 	exp *time.Time
 }
 
-func NewRepo() *Repo {
-	return &Repo{
-		store: make(map[string]Item),
+func New(config config.Contract) (*Repo, func(ctx context.Context)) {
+	repo := &Repo{
+		store:  make(map[string]Item),
+		config: config,
 	}
+	return repo, repo.flusher
 }
 
 func (r *Repo) Get(key string) resp.Value {
@@ -43,4 +50,18 @@ func (r *Repo) Set(key string, val resp.Value, exp *time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.store[key] = Item{val: val, exp: exp}
+}
+
+func (r *Repo) flusher(ctx context.Context) {
+	t := time.NewTicker(1 * time.Second)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			filePath := path.Join(r.config.GetRDBPath(), r.config.GetDBFileName())
+			fmt.Println(filePath)
+		}
+	}
 }

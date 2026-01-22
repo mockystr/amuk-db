@@ -1,25 +1,27 @@
-package handlers
+package cmd
 
 import (
+	"context"
 	"errors"
 
+	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/repository"
 	"github.com/codecrafters-io/redis-starter-go/internal/resp"
 )
 
-type GetHandler struct {
+type Get struct {
 	repo repository.Contract
 }
 
-func NewGetHandler(repo repository.Contract) *GetHandler {
-	return &GetHandler{
+func NewGet(repo repository.Contract) *Get {
+	return &Get{
 		repo: repo,
 	}
 }
 
-func (h *GetHandler) Handle(cmd []resp.Value) (resp.Value, error) {
+func (h *Get) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) != 2 {
-		return resp.NullValue, ErrNotEnoughArguments
+		return resp.NullValue, command.ErrWrongArgumentsCount
 	}
 	if cmd[1].Type() != resp.BulkStringType {
 		return resp.NullValue, errors.New("wrong key type sent")

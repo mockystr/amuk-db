@@ -1,14 +1,11 @@
 package main
 
 import (
-	"fmt"
-
-	"github.com/codecrafters-io/redis-starter-go/internal/cmd"
+	"github.com/codecrafters-io/redis-starter-go/internal/setup"
 )
 
 func main() {
-	// тут чего-то явно не хватает, выглядит убого
-	root := cmd.NewRootCmd()
-	err := root.Execute()
-	fmt.Printf("%+v\n", err)
+	setup.Run(func(app *setup.App) func() (setup.Worker, error) {
+		return app.CmdService
+	})
 }

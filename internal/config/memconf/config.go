@@ -1,10 +1,10 @@
-package memory
+package memconf
 
 type Config struct {
 	options
 }
 
-func NewConfig(opts ...Option) *Config {
+func New(opts ...Option) *Config {
 	o := defaultOptions()
 	for _, opt := range opts {
 		opt(&o)
@@ -20,5 +20,5 @@ func (c *Config) GetRDBPath() string {
 }
 
 func (c *Config) GetDBFileName() string {
-	return c.DBFileName
+	return c.RDBFileName
 }

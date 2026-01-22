@@ -1,16 +1,18 @@
-package handlers
+package cmd
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
 
+	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/repository"
 	"github.com/codecrafters-io/redis-starter-go/internal/resp"
 	"github.com/samber/lo"
 )
 
-type SetHandler struct {
+type Set struct {
 	repo repository.Contract
 }
 
@@ -20,13 +22,13 @@ type handlerSchema struct {
 	exp *time.Time
 }
 
-func NewSetHandler(repo repository.Contract) *SetHandler {
-	return &SetHandler{
+func NewSet(repo repository.Contract) *Set {
+	return &Set{
 		repo: repo,
 	}
 }
 
-func (h *SetHandler) Handle(cmd []resp.Value) (resp.Value, error) {
+func (h *Set) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	schema, err := h.parseCmd(cmd)
 	if err != nil {
 		return resp.NullValue, err
@@ -36,9 +38,9 @@ func (h *SetHandler) Handle(cmd []resp.Value) (resp.Value, error) {
 	return resp.OkValue, nil
 }
 
-func (h *SetHandler) parseCmd(cmd []resp.Value) (*handlerSchema, error) {
+func (h *Set) parseCmd(cmd []resp.Value) (*handlerSchema, error) {
 	if len(cmd) < 3 {
-		return nil, ErrNotEnoughArguments
+		return nil, command.ErrWrongArgumentsCount
 	}
 	if cmd[1].Type() != resp.BulkStringType {
 		return nil, errors.New("wrong key type sent")

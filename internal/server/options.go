@@ -1,23 +1,26 @@
 package server
 
 import (
+	"log/slog"
+
+	"github.com/codecrafters-io/redis-starter-go/internal/command"
+	"github.com/codecrafters-io/redis-starter-go/internal/config"
 	"github.com/codecrafters-io/redis-starter-go/internal/repository"
-	"github.com/codecrafters-io/redis-starter-go/internal/server/config"
 )
 
 type options struct {
-	repo   repository.Contract
-	config config.Contract
+	log              *slog.Logger
+	repo             repository.Contract
+	config           config.Contract
+	commandsRegistry *command.Registry
 }
 
 type Option func(*options)
 
-func newOptions(opts ...Option) options {
-	o := options{}
-	for _, opt := range opts {
-		opt(&o)
+func WithLogger(log *slog.Logger) Option {
+	return func(o *options) {
+		o.log = log
 	}
-	return o
 }
 
 func WithRepo(repo repository.Contract) Option {
@@ -29,5 +32,11 @@ func WithRepo(repo repository.Contract) Option {
 func WithConfig(config config.Contract) Option {
 	return func(o *options) {
 		o.config = config
+	}
+}
+
+func WithRegistry(commandsRegistry *command.Registry) Option {
+	return func(o *options) {
+		o.commandsRegistry = commandsRegistry
 	}
 }
