@@ -24,6 +24,10 @@ type Value struct {
 	null    bool
 }
 
+func (v Value) IsNull() bool {
+	return v.null
+}
+
 func (v Value) String() string {
 	switch v.typ {
 	case SimpleStringType, BulkStringType, ErrorType:

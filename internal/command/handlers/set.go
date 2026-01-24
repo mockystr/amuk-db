@@ -1,4 +1,4 @@
-package cmd
+package handlers
 
 import (
 	"context"
@@ -7,42 +7,42 @@ import (
 	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
-	"github.com/codecrafters-io/redis-starter-go/internal/repository"
-	"github.com/codecrafters-io/redis-starter-go/internal/resp"
+	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 	"github.com/samber/lo"
 )
 
 type Set struct {
-	repo repository.Contract
+	store storage.Contract
 }
 
 type handlerSchema struct {
 	key string
-	val resp.Value
+	val resp2.Value
 	exp *time.Time
 }
 
-func NewSet(repo repository.Contract) *Set {
+func NewSet(store storage.Contract) *Set {
 	return &Set{
-		repo: repo,
+		store: store,
 	}
 }
 
-func (h *Set) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
+func (h *Set) Handle(ctx context.Context, cmd []resp2.Value) (resp2.Value, error) {
 	schema, err := h.parseCmd(cmd)
 	if err != nil {
-		return resp.NullValue, err
+		return resp2.NullValue, err
 	}
 
-	h.repo.Set(schema.key, schema.val, schema.exp)
-	return resp.OkValue, nil
+	h.store.Set(schema.key, schema.val, schema.exp)
+	return resp2.OkValue, nil
 }
 
-func (h *Set) parseCmd(cmd []resp.Value) (*handlerSchema, error) {
+func (h *Set) parseCmd(cmd []resp2.Value) (*handlerSchema, error) {
 	if len(cmd) < 3 {
 		return nil, command.ErrWrongArgumentsCount
 	}
-	if cmd[1].Type() != resp.BulkStringType {
+	if cmd[1].Type() != resp2.BulkStringType {
 		return nil, errors.New("wrong key type sent")
 	}
 

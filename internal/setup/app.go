@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/config/memconf"
-	"github.com/codecrafters-io/redis-starter-go/internal/repository/memory"
+	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 )
 
 type Worker interface {
@@ -38,11 +38,11 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 		memconf.WithDBFileName(rdbFileName),
 	)
 
-	repo, flusher := memory.New(config)
-	extraGoroutines = append(extraGoroutines, flusher)
+	store, fsSyncer := storage.New(config)
+	extraGoroutines = append(extraGoroutines, fsSyncer)
 
 	return &App{
-		CmdService: func() (Worker, error) { return serverCmd(log, repo, config) },
+		CmdService: func() (Worker, error) { return serverCmd(log, store, config) },
 
 		ExtraGoroutines: extraGoroutines,
 	}, func() {}, nil

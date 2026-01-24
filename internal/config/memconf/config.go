@@ -1,5 +1,7 @@
 package memconf
 
+import "path"
+
 type Config struct {
 	options
 }
@@ -15,10 +17,14 @@ func New(opts ...Option) *Config {
 	}
 }
 
-func (c *Config) GetRDBPath() string {
-	return c.RDBPath
+func (c *Config) RdbDir() string {
+	return c.rdbDir
 }
 
-func (c *Config) GetDBFileName() string {
-	return c.RDBFileName
+func (c *Config) RdbFileName() string {
+	return c.rdbFileName
+}
+
+func (c *Config) RdbPath() string {
+	return path.Join(c.RdbDir(), c.RdbFileName())
 }

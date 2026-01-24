@@ -1,6 +1,7 @@
 package config
 
 type Contract interface {
-	GetRDBPath() string
-	GetDBFileName() string
+	RdbDir() string
+	RdbFileName() string
+	RdbPath() string
 }

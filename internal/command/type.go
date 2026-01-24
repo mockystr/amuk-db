@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
 type Handler interface {
@@ -13,5 +13,6 @@ type Handler interface {
 
 var (
 	ErrWrongArgumentsCount = errors.New("wrong arguments count")
+	ErrWrongKeyType        = errors.New("wrong key type")
 	ErrUnknownCommand      = errors.New("unknown command")
 )

@@ -7,67 +7,61 @@ import (
 	"io"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
-	"github.com/codecrafters-io/redis-starter-go/internal/resp"
+	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
 type ConnectionHandler struct {
-	reader *resp.Reader
-	writer *resp.Writer
-
 	dispatch command.DispatchFunc
 }
 
-func NewConnectionHandler(reader *resp.Reader, writer *resp.Writer, dispatch command.DispatchFunc) *ConnectionHandler {
+func NewConnectionHandler(dispatch command.DispatchFunc) *ConnectionHandler {
 	return &ConnectionHandler{
-		reader: reader,
-		writer: writer,
-
 		dispatch: dispatch,
 	}
 }
 
-func (h *ConnectionHandler) Handle(ctx context.Context) error {
+func (h *ConnectionHandler) Handle(ctx context.Context, reader *resp2.Reader, writer *resp2.Writer) error {
 	// todo add ctx and quit
 	for {
-		if err := h.handle(ctx); err != nil {
+		if err := h.handle(ctx, reader, writer); err != nil {
 			// we quit here only if we got read/write errors over connection
 			if errors.Is(io.EOF, err) {
 				fmt.Println("Connection closed by remote host")
 				return nil
 			}
-			if writeErr := h.writer.WriteError(err); writeErr != nil {
+			if writeErr := writer.WriteError(err); writeErr != nil {
 				return writeErr
 			}
 		}
 	}
 }
 
-func (h *ConnectionHandler) handle(ctx context.Context) error {
-	cmd, err := h.GetIncomingCmd()
+func (h *ConnectionHandler) handle(ctx context.Context, reader *resp2.Reader, writer *resp2.Writer) error {
+	cmd, err := h.GetIncomingCmd(reader)
 	if err != nil {
 		return err
 	}
 
 	handler, err := h.dispatch(cmd)
 	if handler == nil {
-		return h.writer.WriteError(err)
+		return writer.WriteError(err)
 	}
 
 	response, err := handler.Handle(ctx, cmd)
 	if err != nil {
-		return h.writer.WriteError(err)
+		return writer.WriteError(err)
 	}
 
-	err = h.writer.WriteValue(response)
+	err = writer.WriteValue(response)
 	if err != nil {
-		return h.writer.WriteError(err)
+		return writer.WriteError(err)
 	}
 
 	return nil
 }
 
-func (h *ConnectionHandler) GetIncomingCmd() ([]resp.Value, error) {
-	val, err := h.reader.ReadValue()
+func (h *ConnectionHandler) GetIncomingCmd(reader *resp2.Reader) ([]resp2.Value, error) {
+	val, err := reader.ReadValue()
 	if err != nil {
 		return nil, err
 	}

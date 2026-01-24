@@ -3,16 +3,29 @@ package server
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/config"
+	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 )
 
 type Server struct {
 	options
+	log         *slog.Logger
+	store       storage.Contract
+	config      config.Contract
+	connHandler *ConnectionHandler
 }
 
-func New(opts ...Option) *Server {
+func New(
+	log *slog.Logger,
+	store storage.Contract,
+	config config.Contract,
+	connHandler *ConnectionHandler,
+	opts ...Option,
+) *Server {
 	o := options{}
 	for _, opt := range opts {
 		opt(&o)
@@ -20,6 +33,11 @@ func New(opts ...Option) *Server {
 
 	return &Server{
 		options: o,
+
+		log:         log,
+		store:       store,
+		config:      config,
+		connHandler: connHandler,
 	}
 }
 
@@ -41,8 +59,7 @@ func (s *Server) Run(ctx context.Context) error {
 		}
 
 		go func() {
-			connHandler := NewConnectionHandler(resp.NewReader(conn), resp.NewWriter(conn), s.commandsRegistry.Dispatch)
-			err := connHandler.Handle(ctx)
+			err := s.connHandler.Handle(ctx, resp2.NewReader(conn), resp2.NewWriter(conn))
 			if err != nil {
 				s.log.Error("error while handling connection", "err", err.Error())
 			}

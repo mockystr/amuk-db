@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
 type (
@@ -15,7 +15,7 @@ type (
 	RegistryOption func(*registryOptions)
 )
 
-func WithCommand(name string, h Handler) RegistryOption {
+func WithHandler(name string, h Handler) RegistryOption {
 	return func(options *registryOptions) {
 		options.commands[strings.ToUpper(name)] = h
 	}
