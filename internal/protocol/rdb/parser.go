@@ -130,10 +130,9 @@ func (p *Parser) parseObject(valType byte) (Object, error) {
 		}
 		return StringObject{
 			baseObject: &baseObject{
-				db:  p.currentDB,
-				key: string(key),
-				// todo
-				exp:   nil,
+				db:    p.currentDB,
+				key:   string(key),
+				exp:   p.retrievePendingExp(p.pendingExpireAt),
 				size:  len(value),
 				type_: ObjectTypeString,
 			},
@@ -141,6 +140,16 @@ func (p *Parser) parseObject(valType byte) (Object, error) {
 		}, nil
 	}
 	return nil, errors.New("unknown type")
+}
+
+func (p *Parser) retrievePendingExp() *time.Time {
+	if p.pendingExpireAt == nil {
+		return nil
+	}
+
+	ret := *p.pendingExpireAt
+	p.pendingExpireAt = nil
+	return &ret
 }
 
 func (p *Parser) parseString() ([]byte, error) {
