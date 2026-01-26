@@ -7,7 +7,7 @@ import (
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/config"
-	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
 type Config struct {
@@ -20,20 +20,20 @@ func NewConfig(config config.Contract) *Config {
 	}
 }
 
-func (h *Config) Handle(_ context.Context, cmd []resp2.Value) (resp2.Value, error) {
+func (h *Config) Handle(_ context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) < 3 {
-		return resp2.NullValue, command.ErrWrongArgumentsCount
+		return resp.NullValue, command.ErrWrongArgumentsCount
 	}
 	switch strings.ToUpper(cmd[1].String()) {
 	case "GET":
 		return h.get(cmd)
 	default:
-		return resp2.NullValue, command.ErrUnknownCommand
+		return resp.NullValue, command.ErrUnknownCommand
 	}
 }
 
-func (h *Config) get(cmd []resp2.Value) (resp2.Value, error) {
-	var response []resp2.Value
+func (h *Config) get(cmd []resp.Value) (resp.Value, error) {
+	var response []resp.Value
 
 	for _, configKey := range cmd[2:] {
 		var configVal string
@@ -43,11 +43,11 @@ func (h *Config) get(cmd []resp2.Value) (resp2.Value, error) {
 		case "dbfilename":
 			configVal = h.config.RdbFileName()
 		default:
-			return resp2.NullValue, errors.New("wrong key type sent")
+			return resp.NullValue, errors.New("wrong key type sent")
 		}
 
-		response = append(response, configKey, resp2.NewBulkString(configVal))
+		response = append(response, configKey, resp.NewBulkString(configVal))
 	}
 
-	return resp2.NewArray(response), nil
+	return resp.NewArray(response), nil
 }

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
-	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 	"github.com/samber/lo"
 )
@@ -18,7 +18,7 @@ type Set struct {
 
 type handlerSchema struct {
 	key string
-	val resp2.Value
+	val resp.Value
 	exp *time.Time
 }
 
@@ -28,21 +28,21 @@ func NewSet(store storage.Contract) *Set {
 	}
 }
 
-func (h *Set) Handle(ctx context.Context, cmd []resp2.Value) (resp2.Value, error) {
+func (h *Set) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	schema, err := h.parseCmd(cmd)
 	if err != nil {
-		return resp2.NullValue, err
+		return resp.NullValue, err
 	}
 
 	h.store.Set(schema.key, schema.val, schema.exp)
-	return resp2.OkValue, nil
+	return resp.OkValue, nil
 }
 
-func (h *Set) parseCmd(cmd []resp2.Value) (*handlerSchema, error) {
+func (h *Set) parseCmd(cmd []resp.Value) (*handlerSchema, error) {
 	if len(cmd) < 3 {
 		return nil, command.ErrWrongArgumentsCount
 	}
-	if cmd[1].Type() != resp2.BulkStringType {
+	if cmd[1].Type() != resp.BulkStringType {
 		return nil, errors.New("wrong key type sent")
 	}
 

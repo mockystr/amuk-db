@@ -3,7 +3,7 @@ package resp
 var (
 	NullValue = Value{null: true}
 	OkValue   = Value{typ: SimpleStringType, str: []byte("OK")}
-	PongValue = Value{typ: BulkStringType, str: []byte("PONG")}
+	PongValue = Value{typ: SimpleStringType, str: []byte("PONG")}
 )
 
 type errProtocol struct {

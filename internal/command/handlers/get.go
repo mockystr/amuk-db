@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
-	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 )
 
@@ -19,12 +19,12 @@ func NewGet(store storage.Contract) *Get {
 	}
 }
 
-func (h *Get) Handle(ctx context.Context, cmd []resp2.Value) (resp2.Value, error) {
+func (h *Get) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) != 2 {
-		return resp2.NullValue, command.ErrWrongArgumentsCount
+		return resp.NullValue, command.ErrWrongArgumentsCount
 	}
-	if cmd[1].Type() != resp2.BulkStringType {
-		return resp2.NullValue, errors.New("wrong key type sent")
+	if cmd[1].Type() != resp.BulkStringType {
+		return resp.NullValue, errors.New("wrong key type sent")
 	}
 	return h.store.Get(cmd[1].String()), nil
 }

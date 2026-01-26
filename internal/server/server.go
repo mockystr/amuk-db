@@ -7,7 +7,7 @@ import (
 	"net"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/config"
-	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 )
 
@@ -59,7 +59,7 @@ func (s *Server) Run(ctx context.Context) error {
 		}
 
 		go func() {
-			err := s.connHandler.Handle(ctx, resp2.NewReader(conn), resp2.NewWriter(conn))
+			err := s.connHandler.Handle(ctx, resp.NewReader(conn), resp.NewWriter(conn))
 			if err != nil {
 				s.log.Error("error while handling connection", "err", err.Error())
 			}

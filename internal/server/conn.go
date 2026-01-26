@@ -7,7 +7,7 @@ import (
 	"io"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
-	resp2 "github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
 type ConnectionHandler struct {
@@ -20,7 +20,7 @@ func NewConnectionHandler(dispatch command.DispatchFunc) *ConnectionHandler {
 	}
 }
 
-func (h *ConnectionHandler) Handle(ctx context.Context, reader *resp2.Reader, writer *resp2.Writer) error {
+func (h *ConnectionHandler) Handle(ctx context.Context, reader *resp.Reader, writer *resp.Writer) error {
 	// todo add ctx and quit
 	for {
 		if err := h.handle(ctx, reader, writer); err != nil {
@@ -36,7 +36,7 @@ func (h *ConnectionHandler) Handle(ctx context.Context, reader *resp2.Reader, wr
 	}
 }
 
-func (h *ConnectionHandler) handle(ctx context.Context, reader *resp2.Reader, writer *resp2.Writer) error {
+func (h *ConnectionHandler) handle(ctx context.Context, reader *resp.Reader, writer *resp.Writer) error {
 	cmd, err := h.GetIncomingCmd(reader)
 	if err != nil {
 		return err
@@ -60,7 +60,7 @@ func (h *ConnectionHandler) handle(ctx context.Context, reader *resp2.Reader, wr
 	return nil
 }
 
-func (h *ConnectionHandler) GetIncomingCmd(reader *resp2.Reader) ([]resp2.Value, error) {
+func (h *ConnectionHandler) GetIncomingCmd(reader *resp.Reader) ([]resp.Value, error) {
 	val, err := reader.ReadValue()
 	if err != nil {
 		return nil, err
