@@ -38,8 +38,12 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 		memconf.WithDBFileName(rdbFileName),
 	)
 
-	store, fsSyncer := storage.New(config)
+	store, fsSyncer := storage.New(log, config)
 	extraGoroutines = append(extraGoroutines, fsSyncer)
+
+	if err := store.Initialize(); err != nil {
+		return nil, nil, err
+	}
 
 	return &App{
 		CmdService: func() (Worker, error) { return serverCmd(log, store, config) },
