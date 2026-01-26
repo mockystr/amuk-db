@@ -23,6 +23,7 @@ type App struct {
 var (
 	rdbDir      = flag.String("dir", "", "RDB directory")
 	rdbFileName = flag.String("dbfilename", "", "RDB file name")
+	port        = flag.Int("port", 0, "DB Port")
 )
 
 func NewApp(log *slog.Logger) (*App, func(), error) {
@@ -35,6 +36,7 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 	config := memconf.New(
 		memconf.WithRDBPath(rdbDir),
 		memconf.WithDBFileName(rdbFileName),
+		memconf.WithPort(port),
 	)
 
 	store, fsSyncer := storage.New(log, config)

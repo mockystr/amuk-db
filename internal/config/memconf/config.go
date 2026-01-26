@@ -17,14 +17,7 @@ func New(opts ...Option) *Config {
 	}
 }
 
-func (c *Config) RdbDir() string {
-	return c.rdbDir
-}
-
-func (c *Config) RdbFileName() string {
-	return c.rdbFileName
-}
-
-func (c *Config) RdbPath() string {
-	return path.Join(c.RdbDir(), c.RdbFileName())
-}
+func (c *Config) RdbDir() string      { return c.rdbDir }
+func (c *Config) RdbFileName() string { return c.rdbFileName }
+func (c *Config) RdbPath() string     { return path.Join(c.RdbDir(), c.RdbFileName()) }
+func (c *Config) Port() int           { return c.port }
