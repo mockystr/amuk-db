@@ -132,7 +132,7 @@ func (p *Parser) parseObject(valType byte) (Object, error) {
 			baseObject: &baseObject{
 				db:    p.currentDB,
 				key:   string(key),
-				exp:   p.retrievePendingExp(p.pendingExpireAt),
+				exp:   p.retrievePendingExp(),
 				size:  len(value),
 				type_: ObjectTypeString,
 			},
