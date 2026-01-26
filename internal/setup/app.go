@@ -32,8 +32,7 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 		extraGoroutines []func(context.Context)
 	)
 
-	config := memconf.New()
-	memconf.New(
+	config := memconf.New(
 		memconf.WithRDBPath(rdbDir),
 		memconf.WithDBFileName(rdbFileName),
 	)
