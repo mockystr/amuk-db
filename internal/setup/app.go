@@ -34,9 +34,9 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 	)
 
 	config := memconf.New(
-		memconf.WithRDBPath(rdbDir),
-		memconf.WithDBFileName(rdbFileName),
-		memconf.WithPort(port),
+		memconf.WithRDBPath(*rdbDir),
+		memconf.WithDBFileName(*rdbFileName),
+		memconf.WithPort(*port),
 	)
 
 	store, fsSyncer := storage.New(log, config)

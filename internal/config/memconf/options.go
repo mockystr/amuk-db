@@ -16,26 +16,26 @@ func defaultOptions() options {
 	}
 }
 
-func WithRDBPath(path *string) Option {
+func WithRDBPath(path string) Option {
 	return func(o *options) {
-		if path != nil {
-			o.rdbDir = *path
+		if path != "" {
+			o.rdbDir = path
 		}
 	}
 }
 
-func WithDBFileName(dbFileName *string) Option {
+func WithDBFileName(dbFileName string) Option {
 	return func(o *options) {
-		if dbFileName != nil {
-			o.rdbFileName = *dbFileName
+		if dbFileName != "" {
+			o.rdbFileName = dbFileName
 		}
 	}
 }
 
-func WithPort(port *int) Option {
+func WithPort(port int) Option {
 	return func(o *options) {
-		if port != nil {
-			o.port = *port
+		if port != 0 {
+			o.port = port
 		}
 	}
 }
