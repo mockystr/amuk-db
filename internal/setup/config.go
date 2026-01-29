@@ -59,7 +59,7 @@ func NewConfig() *Config {
 			panic("invalid replicaof flag format")
 		}
 
-		replicationConfig.Role = repl.Replica
+		replicationConfig.Role = repl.Slave
 		replicationConfig.MasterHost = parts[0]
 		replicationConfig.MasterPort = lo.Must(strconv.Atoi(parts[1]))
 		replicationConfig.ID = repl.UnknownReplicaID

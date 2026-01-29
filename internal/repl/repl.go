@@ -3,8 +3,8 @@ package repl
 type Role = string
 
 const (
-	Master  Role = "master"
-	Replica Role = "replica"
+	Master Role = "master"
+	Slave  Role = "slave"
 
 	UnknownReplicaID = "?"
 )
