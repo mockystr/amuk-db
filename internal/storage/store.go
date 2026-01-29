@@ -1,24 +1,23 @@
 package storage
 
 import (
-	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"os"
 	"sync"
 	"time"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/config"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/rdb"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/rdb/myimpl"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
 type Store struct {
-	log    *slog.Logger
-	store  map[string]Item
-	mu     sync.RWMutex
-	config config.Contract
+	*options
+
+	log   *slog.Logger
+	store map[string]Item
+	mu    sync.RWMutex
 }
 
 type Item struct {
@@ -27,27 +26,32 @@ type Item struct {
 	exp *time.Time
 }
 
-func New(log *slog.Logger, config config.Contract) (*Store, func(ctx context.Context)) {
-	store := &Store{
-		log:    log,
-		store:  make(map[string]Item),
-		config: config,
+func New(log *slog.Logger, opts ...Option) *Store {
+	o := defaultOptions()
+	for _, opt := range opts {
+		opt(&o)
 	}
-	return store, store.fsSyncer
+
+	return &Store{
+		options: &o,
+
+		log:   log,
+		store: make(map[string]Item),
+	}
 }
 
 func (r *Store) Initialize() error {
-	f, err := os.Open(r.config.RdbPath())
+	f, err := os.Open(r.rdbPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			r.log.Warn("rdb file does not exist", "path", r.config.RdbPath())
+			r.log.Warn("rdb file does not exist", "path", r.rdbPath)
 			return nil
 		}
 		return err
 	}
 	defer func() {
 		if err := f.Close(); err != nil {
-			r.log.Warn("failed to close rdb file", "path", r.config.RdbPath())
+			r.log.Warn("failed to close rdb file", "path", r.rdbPath)
 		}
 	}()
 
@@ -58,32 +62,16 @@ func (r *Store) Initialize() error {
 	}
 
 	for _, obj := range objects {
-		switch obj.Type() {
-		case rdb.ObjectTypeString:
-			obj := obj.(rdb.StringObject)
-			r.set(obj.Key(), resp.NewBulkString(obj.Value), obj.ExpiresAt())
+		switch obj.GetType() {
+		case myimpl.ObjectTypeString:
+			obj := obj.(*rdb.StringObject)
+			r.set(obj.GetKey(), resp.NewBulkString(string(obj.Value)), obj.GetExpiration())
 		default:
-			r.log.Warn("unknown object type", "type", obj.Type())
+			r.log.Warn("unknown object type", "type", obj.GetType())
 		}
 	}
 
 	return nil
-}
-
-func (r *Store) fsSyncer(ctx context.Context) {
-	return
-
-	t := time.NewTicker(1 * time.Second)
-
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			filePath := r.config.RdbPath()
-			fmt.Println(filePath)
-		}
-	}
 }
 
 func (r *Store) Get(key string) resp.Value {

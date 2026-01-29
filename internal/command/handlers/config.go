@@ -6,17 +6,17 @@ import (
 	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
-	"github.com/codecrafters-io/redis-starter-go/internal/config"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
 type Config struct {
-	config config.Contract
+	rdbDir, rdbFileName string
 }
 
-func NewConfig(config config.Contract) *Config {
+func NewConfig(rdbDir, rdbFileName string) *Config {
 	return &Config{
-		config: config,
+		rdbDir:      rdbDir,
+		rdbFileName: rdbFileName,
 	}
 }
 
@@ -39,9 +39,9 @@ func (h *Config) get(cmd []resp.Value) (resp.Value, error) {
 		var configVal string
 		switch configKey.String() {
 		case "dir":
-			configVal = h.config.RdbDir()
+			configVal = h.rdbDir
 		case "dbfilename":
-			configVal = h.config.RdbFileName()
+			configVal = h.rdbFileName
 		default:
 			return resp.NullValue, errors.New("wrong key type sent")
 		}

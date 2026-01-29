@@ -1,4 +1,4 @@
-package rdb
+package myimpl
 
 import (
 	"bufio"
@@ -129,7 +129,7 @@ func (p *Parser) parseObject(valType byte) (Object, error) {
 			return nil, err
 		}
 		return StringObject{
-			baseObject: &baseObject{
+			BaseObject: &BaseObject{
 				db:    p.currentDB,
 				key:   string(key),
 				exp:   p.retrievePendingExp(),

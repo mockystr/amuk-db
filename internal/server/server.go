@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/config"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 )
@@ -15,18 +14,16 @@ type Server struct {
 	options
 	log         *slog.Logger
 	store       storage.Contract
-	config      config.Contract
 	connHandler *ConnectionHandler
 }
 
 func New(
 	log *slog.Logger,
 	store storage.Contract,
-	config config.Contract,
 	connHandler *ConnectionHandler,
 	opts ...Option,
 ) *Server {
-	o := options{}
+	o := defaultOptions()
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -36,15 +33,14 @@ func New(
 
 		log:         log,
 		store:       store,
-		config:      config,
 		connHandler: connHandler,
 	}
 }
 
 func (s *Server) Run(ctx context.Context) error {
-	l, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", s.config.Port()))
+	l, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", s.port))
 	if err != nil {
-		return fmt.Errorf("failed to bind to port %d: %w", s.config.Port(), err)
+		return fmt.Errorf("failed to bind to port %d: %w", s.port, err)
 	}
 
 	go func() {
