@@ -15,6 +15,10 @@ func (err errProtocol) Error() string {
 	return "Protocol error: " + err.msg
 }
 
+func NewSimpleString(str string) Value {
+	return Value{typ: SimpleStringType, str: []byte(str)}
+}
+
 func NewBulkString(str string) Value {
 	return Value{typ: BulkStringType, str: []byte(str)}
 }

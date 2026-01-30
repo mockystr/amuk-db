@@ -54,8 +54,9 @@ func (r *Replicator) Info() *Info {
 	}
 }
 
-func (r *Replicator) ID() string    { return r.id }
-func (r *Replicator) Offset() int64 { return r.offset }
+func (r *Replicator) ID() string     { return r.id }
+func (r *Replicator) Offset() int64  { return r.offset }
+func (r *Replicator) IsMaster() bool { return r.role == Master }
 
 func (r *Replicator) Synchronize(ctx context.Context) {
 	if r.role == Master {
