@@ -42,7 +42,7 @@ func NewReplicator(log *slog.Logger, role Role, initialID string, opts ...Option
 
 		role:   role,
 		id:     initialID,
-		offset: -1,
+		offset: 0,
 	}
 }
 
