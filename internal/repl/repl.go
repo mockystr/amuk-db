@@ -137,7 +137,7 @@ func (r *Replicator) handshakePsync(cl *client.Client) error {
 	cmd := []resp.Value{
 		resp.NewBulkString("psync"),
 		resp.NewBulkString(r.id),
-		resp.NewBulkString(strconv.FormatInt(r.offset, 10)),
+		resp.NewBulkString("-1"),
 	}
 	return cl.Send(resp.NewArray(cmd))
 }
