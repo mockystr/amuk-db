@@ -20,6 +20,7 @@ func serverCmd(log *slog.Logger, store storage.Contract, replicator *repl.Replic
 		command.WithHandler("KEYS", handlers.NewKeys(store)),
 		command.WithHandler("INFO", handlers.NewInfo(replicator)),
 		command.WithHandler("REPLCONF", handlers.NewReplconf(log, replicator)),
+		command.WithHandler("PSYNC", handlers.NewPsync(log, replicator)),
 	)
 	connHandler := server.NewConnectionHandler(commandsRegistry.Dispatch)
 
