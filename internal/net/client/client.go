@@ -1,0 +1,34 @@
+package client
+
+import (
+	"fmt"
+	"net"
+
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+)
+
+type Client struct {
+	conn   net.Conn
+	reader *resp.Reader
+	writer *resp.Writer
+}
+
+func New(host string, port int) (*Client, func(), error) {
+	conn, err := net.Dial("tcp", fmt.Sprintf("%s:%d", host, port))
+	if err != nil {
+		return nil, nil, err
+	}
+	return &Client{conn: conn, reader: resp.NewReader(conn), writer: resp.NewWriter(conn)}, func() { _ = conn.Close() }, nil
+}
+
+func (c *Client) Send(cmd resp.Value) error {
+	return c.writer.WriteValue(cmd)
+}
+
+func (c *Client) Recv() (resp.Value, error) {
+	val, err := c.reader.ReadValue()
+	if err != nil {
+		return resp.Value{}, err
+	}
+	return val, nil
+}

@@ -1,0 +1,20 @@
+version: "0.5"
+
+environment:
+  - "GLOBAL_ENV_VAR=1"
+log_location: /path/to/combined/output/logfile.log
+log_level: debug
+
+processes:
+  master:
+    command: "go run cmd/server/main.go --port 6379"
+    availability:
+      restart: "always"
+
+  slave1:
+    command: "go run cmd/server/main.go --port 6380 --replicaof \"127.0.0.1 6379\""
+    availability:
+      restart: "always"
+    depends_on:
+      master:
+        condition: process_started

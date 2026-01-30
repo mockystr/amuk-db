@@ -3,6 +3,7 @@ package resp
 var (
 	NullValue = Value{null: true}
 	OkValue   = Value{typ: SimpleStringType, str: []byte("OK")}
+	PingValue = Value{typ: SimpleStringType, str: []byte("PING")}
 	PongValue = Value{typ: SimpleStringType, str: []byte("PONG")}
 )
 

@@ -5,8 +5,8 @@ import (
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/command/handlers"
+	"github.com/codecrafters-io/redis-starter-go/internal/net/server"
 	"github.com/codecrafters-io/redis-starter-go/internal/repl"
-	"github.com/codecrafters-io/redis-starter-go/internal/server"
 	"github.com/codecrafters-io/redis-starter-go/internal/storage"
 )
 

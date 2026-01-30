@@ -1,5 +1,14 @@
 package repl
 
+import (
+	"context"
+	"fmt"
+	"log/slog"
+
+	"github.com/codecrafters-io/redis-starter-go/internal/net/client"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+)
+
 type Role = string
 
 const (
@@ -10,13 +19,26 @@ const (
 )
 
 type Replicator struct {
+	*options
+
+	log *slog.Logger
+
 	role   Role
 	id     string
 	offset int64
 }
 
-func NewReplicator(role Role, id string) *Replicator {
+func NewReplicator(log *slog.Logger, role Role, id string, opts ...Option) *Replicator {
+	o := defaultOptions()
+	for _, opt := range opts {
+		opt(o)
+	}
+
 	return &Replicator{
+		options: o,
+
+		log: log,
+
 		role:   role,
 		id:     id,
 		offset: 0,
@@ -34,7 +56,24 @@ func (r *Replicator) Info() *Info {
 func (r *Replicator) ID() string    { return r.id }
 func (r *Replicator) Offset() int64 { return r.offset }
 
-func (r *Replicator) ConnectRequest() Role {
+func (r *Replicator) Synchronize(ctx context.Context) {
+	if r.role == Master {
+		return
+	}
+
+	r.log.Info("starting synchronization")
+
+	cl, cleaner, err := client.New(r.masterHost, r.masterPort)
+	if err != nil {
+		return
+	}
+	defer cleaner()
+
+	if err := r.handshake(cl); err != nil {
+		r.log.Error("failed to handshake", "err", err)
+		return
+	}
+
 	// проверяем, что узел master
 	// проверяем, что replID совпадает у двух узлом и replOffset от реплики отстает меньше чем cmdBufferSize
 	// если отстал, то генерим RDB, пишем len и пишем его кусками
@@ -42,7 +81,21 @@ func (r *Replicator) ConnectRequest() Role {
 
 	// у реплики это фоновый процесс, который постоянно читает данне и вызывает соответствующие cmd handlers для поддержания консистентности
 	// у мастера это постоянно живущие tcp соединения внутри хендлера команды REPL
-	return ""
+	return
+}
+
+func (r *Replicator) handshake(cl *client.Client) error {
+	if err := cl.Send(resp.NewArray([]resp.Value{resp.PingValue})); err != nil {
+		return err
+	}
+	response, err := cl.Recv()
+	if err != nil {
+		return err
+	}
+	if response.Type() != resp.SimpleStringType || response.String() != resp.PongValue.String() {
+		return fmt.Errorf("unexpected response: %s\n", response.String())
+	}
+	return nil
 }
 
 func (r *Replicator) SubscribeOnMutatingCmds() error {

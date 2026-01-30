@@ -27,7 +27,8 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 		return nil, nil, err
 	}
 
-	replicator := repl.NewReplicator(config.Replication.Role, config.Replication.ID)
+	replicator := repl.NewReplicator(log, config.Replication.Role, config.Replication.ID)
+	extraGoroutines = append(extraGoroutines, replicator.Synchronize)
 
 	return &App{
 		CmdService: func() (Worker, error) { return serverCmd(log, store, replicator, config) },
