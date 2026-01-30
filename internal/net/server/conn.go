@@ -52,9 +52,18 @@ func (h *ConnectionHandler) handle(ctx context.Context, reader *resp.Reader, wri
 		return writer.WriteError(err)
 	}
 
-	err = writer.WriteValue(response)
-	if err != nil {
-		return writer.WriteError(err)
+	if response.Type() == resp.SequenceType {
+		for _, responsePart := range response.Array() {
+			err = writer.WriteValue(responsePart)
+			if err != nil {
+				return writer.WriteError(err)
+			}
+		}
+	} else {
+		err = writer.WriteValue(response)
+		if err != nil {
+			return writer.WriteError(err)
+		}
 	}
 
 	return nil

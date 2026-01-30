@@ -2,6 +2,8 @@ package storage
 
 import (
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"sync"
@@ -16,7 +18,7 @@ type Store struct {
 	*options
 
 	log   *slog.Logger
-	store map[string]Item
+	store map[string]*Item
 	mu    sync.RWMutex
 }
 
@@ -36,7 +38,7 @@ func New(log *slog.Logger, opts ...Option) *Store {
 		options: &o,
 
 		log:   log,
-		store: make(map[string]Item),
+		store: make(map[string]*Item),
 	}
 }
 
@@ -55,8 +57,8 @@ func (r *Store) Initialize() error {
 		}
 	}()
 
-	rdbParser := rdb.NewParser(r.log, f)
-	objects, err := rdbParser.Parse()
+	rdbDecoder := rdb.NewDecoder(r.log, f)
+	objects, err := rdbDecoder.Parse()
 	if err != nil {
 		return err
 	}
@@ -77,7 +79,11 @@ func (r *Store) Initialize() error {
 func (r *Store) Get(key string) resp.Value {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	return r.getItemLocked(key, true)
+	item := r.getItemLocked(key, true)
+	if item == nil {
+		return resp.NullValue
+	}
+	return item.val
 }
 
 func (r *Store) Set(key string, val resp.Value, exp *time.Time) {
@@ -87,33 +93,76 @@ func (r *Store) Set(key string, val resp.Value, exp *time.Time) {
 }
 
 func (r *Store) set(key string, val resp.Value, exp *time.Time) {
-	r.store[key] = Item{key: key, val: val, exp: exp}
+	r.store[key] = &Item{key: key, val: val, exp: exp}
 }
 
-func (r *Store) Keys(pattern string) resp.Value {
+func (r *Store) Keys(string) resp.Value {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	var items []resp.Value
+	var keys []resp.Value
 	for key := range r.store {
-		if val := r.getItemLocked(key, true); !val.IsNull() {
-			items = append(items, resp.NewBulkString(key))
+		item := r.getItemLocked(key, true)
+		if item != nil {
+			keys = append(keys, resp.NewBulkString(key))
 		}
 	}
-	return resp.NewArray(items)
+	return resp.NewArray(keys)
 }
 
-func (r *Store) getItemLocked(key string, deleteIfExpired bool) resp.Value {
+func (r *Store) Flush(writer io.Writer) error {
+	encoder := rdb.NewEncoder(writer)
+	if err := encoder.WriteHeader(); err != nil {
+		return err
+	}
+
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	if len(r.store) == 0 {
+		return encoder.WriteEnd()
+	}
+
+	if err := encoder.WriteDBHeader(0, 0, 0); err != nil {
+		return err
+	}
+
+	for key := range r.store {
+		item := r.getItemLocked(key, true)
+		if item == nil {
+			continue
+		}
+
+		var ttl *uint64
+		if item.exp != nil {
+			t := uint64(item.exp.Unix())
+			ttl = &t
+		}
+
+		switch item.val.Type() {
+		case resp.SimpleStringType, resp.BulkStringType:
+			if err := encoder.WriteStringObject(key, []byte(item.val.String()), ttl); err != nil {
+				return err
+			}
+		default:
+			return fmt.Errorf("unknown object type: %v", item.val.Type())
+		}
+	}
+
+	return encoder.WriteEnd()
+}
+
+func (r *Store) getItemLocked(key string, deleteIfExpired bool) *Item {
 	item, ok := r.store[key]
 	if !ok {
-		return resp.NullValue
+		return nil
 	}
 
 	if item.exp != nil && time.Now().UnixMicro() > item.exp.UnixMicro() {
 		if deleteIfExpired {
 			delete(r.store, item.key)
 		}
-		return resp.NullValue
+		return nil
 	}
-	return item.val
+	return item
 }

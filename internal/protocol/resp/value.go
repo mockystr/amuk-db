@@ -14,14 +14,16 @@ const (
 	ErrorType        Type = '-'
 	IntegerType      Type = ':'
 	ArrayType        Type = '*'
+	SequenceType     Type = '/'
 )
 
 type Value struct {
-	typ     Type
-	integer int
-	str     []byte
-	array   []Value
-	null    bool
+	typ        Type
+	integer    int
+	str        []byte
+	array      []Value
+	null       bool
+	noTrailing bool
 }
 
 func (v Value) IsNull() bool {
@@ -57,7 +59,7 @@ func (v Value) Integer() int {
 }
 
 func (v Value) Array() []Value {
-	if v.typ == ArrayType && !v.null {
+	if (v.typ == ArrayType || v.typ == SequenceType) && !v.null {
 		return v.array
 	}
 	return nil

@@ -26,3 +26,11 @@ func NewBulkString(str string) Value {
 func NewArray(arr []Value) Value {
 	return Value{typ: ArrayType, array: arr}
 }
+
+func NewRDB(str []byte) Value {
+	return Value{typ: BulkStringType, str: str, noTrailing: true}
+}
+
+func NewSequence(cmds []Value) Value {
+	return Value{typ: SequenceType, array: cmds}
+}
