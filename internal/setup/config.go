@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/repl"
-	"github.com/google/uuid"
 	"github.com/samber/lo"
 )
 
@@ -48,7 +47,7 @@ func NewConfig() *Config {
 
 	replicationConfig := ReplicationConfig{
 		Role:       repl.Master,
-		InitialID:  "replid-" + uuid.New().String(),
+		InitialID:  lo.Must(generateSHA(40)),
 		MasterHost: "127.0.0.1",
 		MasterPort: serverConfig.Port,
 	}
