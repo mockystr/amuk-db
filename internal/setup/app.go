@@ -30,7 +30,7 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 	replicator := repl.NewReplicator(
 		log,
 		config.Replication.Role,
-		config.Replication.ID,
+		config.Replication.InitialID,
 		repl.WithPort(config.Server.Port),
 		repl.WithMasterHost(config.Replication.MasterHost),
 		repl.WithMasterPort(config.Replication.MasterPort),

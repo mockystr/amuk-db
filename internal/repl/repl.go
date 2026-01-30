@@ -29,7 +29,7 @@ type Replicator struct {
 	offset int64
 }
 
-func NewReplicator(log *slog.Logger, role Role, id string, opts ...Option) *Replicator {
+func NewReplicator(log *slog.Logger, role Role, initialID string, opts ...Option) *Replicator {
 	o := defaultOptions()
 	for _, opt := range opts {
 		opt(o)
@@ -41,8 +41,8 @@ func NewReplicator(log *slog.Logger, role Role, id string, opts ...Option) *Repl
 		log: log,
 
 		role:   role,
-		id:     id,
-		offset: 0,
+		id:     initialID,
+		offset: -1,
 	}
 }
 
@@ -86,49 +86,70 @@ func (r *Replicator) Synchronize(ctx context.Context) {
 }
 
 func (r *Replicator) handshake(cl *client.Client) error {
+	if err := r.handshakePing(cl); err != nil {
+		return err
+	}
+	if err := r.handshakeReplConfPort(cl); err != nil {
+		return err
+	}
+	if err := r.handshakeReplConfPsync(cl); err != nil {
+		return nil
+	}
+	if err := r.handshakePsync(cl); err != nil {
+		return nil
+	}
+
+	return nil
+}
+
+func (r *Replicator) handshakePing(cl *client.Client) error {
 	if err := cl.Send(resp.NewArray([]resp.Value{resp.PingValue})); err != nil {
 		return err
 	}
-	response, err := cl.Recv()
-	if err != nil {
-		return err
-	}
-	if response.Type() != resp.SimpleStringType || response.String() != resp.PongValue.String() {
-		return fmt.Errorf("unexpected response: %s\n", response.String())
-	}
+	return r.waitResponse(cl, resp.PongValue)
+}
 
-	listeningPortCmd := []resp.Value{
+func (r *Replicator) handshakeReplConfPort(cl *client.Client) error {
+	cmd := []resp.Value{
 		resp.NewBulkString("replconf"),
 		resp.NewBulkString("listening-port"),
 		resp.NewBulkString(strconv.Itoa(r.port)),
 	}
-	if err := cl.Send(resp.NewArray(listeningPortCmd)); err != nil {
+	if err := cl.Send(resp.NewArray(cmd)); err != nil {
 		return err
 	}
-	response, err = cl.Recv()
-	if err != nil {
-		return err
-	}
-	if response.Type() != resp.SimpleStringType || response.String() != resp.OkValue.String() {
-		return fmt.Errorf("unexpected response: %s\n", response.String())
-	}
+	return r.waitResponse(cl, resp.OkValue)
+}
 
-	capaPsync2Cmd := []resp.Value{
+func (r *Replicator) handshakeReplConfPsync(cl *client.Client) error {
+	cmd := []resp.Value{
 		resp.NewBulkString("replconf"),
 		resp.NewBulkString("capa"),
 		resp.NewBulkString("psync2"),
 	}
-	if err := cl.Send(resp.NewArray(capaPsync2Cmd)); err != nil {
+	if err := cl.Send(resp.NewArray(cmd)); err != nil {
 		return err
 	}
-	response, err = cl.Recv()
+	return r.waitResponse(cl, resp.OkValue)
+}
+
+func (r *Replicator) handshakePsync(cl *client.Client) error {
+	cmd := []resp.Value{
+		resp.NewBulkString("psync"),
+		resp.NewBulkString(r.id),
+		resp.NewBulkString(strconv.FormatInt(r.offset, 10)),
+	}
+	return cl.Send(resp.NewArray(cmd))
+}
+
+func (r *Replicator) waitResponse(cl *client.Client, expectedResp resp.Value) error {
+	response, err := cl.Recv()
 	if err != nil {
 		return err
 	}
-	if response.Type() != resp.SimpleStringType || response.String() != resp.OkValue.String() {
+	if response.Type() != expectedResp.Type() || response.String() != expectedResp.String() {
 		return fmt.Errorf("unexpected response: %s\n", response.String())
 	}
-
 	return nil
 }
 

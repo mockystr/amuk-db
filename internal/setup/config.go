@@ -28,7 +28,7 @@ type RDBConfig struct {
 }
 type ReplicationConfig struct {
 	Role       repl.Role
-	ID         string
+	InitialID  string
 	MasterHost string
 	MasterPort int
 }
@@ -48,7 +48,7 @@ func NewConfig() *Config {
 
 	replicationConfig := ReplicationConfig{
 		Role:       repl.Master,
-		ID:         "replid_" + uuid.New().String(),
+		InitialID:  "replid_" + uuid.New().String(),
 		MasterHost: "127.0.0.1",
 		MasterPort: serverConfig.Port,
 	}
@@ -62,7 +62,7 @@ func NewConfig() *Config {
 		replicationConfig.Role = repl.Slave
 		replicationConfig.MasterHost = parts[0]
 		replicationConfig.MasterPort = lo.Must(strconv.Atoi(parts[1]))
-		replicationConfig.ID = repl.UnknownReplicaID
+		replicationConfig.InitialID = repl.UnknownReplicaID
 	}
 
 	return &Config{
