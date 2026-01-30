@@ -48,7 +48,7 @@ func NewConfig() *Config {
 
 	replicationConfig := ReplicationConfig{
 		Role:       repl.Master,
-		InitialID:  "replid_" + uuid.New().String(),
+		InitialID:  "replid-" + uuid.New().String(),
 		MasterHost: "127.0.0.1",
 		MasterPort: serverConfig.Port,
 	}
