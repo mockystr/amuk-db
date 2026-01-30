@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/net/client"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
@@ -63,11 +64,11 @@ func (r *Replicator) Synchronize(ctx context.Context) {
 
 	r.log.Info("starting synchronization")
 
-	cl, cleaner, err := client.New(r.masterHost, r.masterPort)
+	cl, err := client.New(r.masterHost, r.masterPort)
 	if err != nil {
 		return
 	}
-	defer cleaner()
+	defer cl.Close()
 
 	if err := r.handshake(cl); err != nil {
 		r.log.Error("failed to handshake", "err", err)
@@ -95,6 +96,39 @@ func (r *Replicator) handshake(cl *client.Client) error {
 	if response.Type() != resp.SimpleStringType || response.String() != resp.PongValue.String() {
 		return fmt.Errorf("unexpected response: %s\n", response.String())
 	}
+
+	listeningPortCmd := []resp.Value{
+		resp.NewBulkString("replconf"),
+		resp.NewBulkString("listening-port"),
+		resp.NewBulkString(strconv.Itoa(r.port)),
+	}
+	if err := cl.Send(resp.NewArray(listeningPortCmd)); err != nil {
+		return err
+	}
+	response, err = cl.Recv()
+	if err != nil {
+		return err
+	}
+	if response.Type() != resp.SimpleStringType || response.String() != resp.OkValue.String() {
+		return fmt.Errorf("unexpected response: %s\n", response.String())
+	}
+
+	capaPsync2Cmd := []resp.Value{
+		resp.NewBulkString("replconf"),
+		resp.NewBulkString("capa"),
+		resp.NewBulkString("psync2"),
+	}
+	if err := cl.Send(resp.NewArray(capaPsync2Cmd)); err != nil {
+		return err
+	}
+	response, err = cl.Recv()
+	if err != nil {
+		return err
+	}
+	if response.Type() != resp.SimpleStringType || response.String() != resp.OkValue.String() {
+		return fmt.Errorf("unexpected response: %s\n", response.String())
+	}
+
 	return nil
 }
 

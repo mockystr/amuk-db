@@ -27,7 +27,14 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 		return nil, nil, err
 	}
 
-	replicator := repl.NewReplicator(log, config.Replication.Role, config.Replication.ID)
+	replicator := repl.NewReplicator(
+		log,
+		config.Replication.Role,
+		config.Replication.ID,
+		repl.WithPort(config.Server.Port),
+		repl.WithMasterHost(config.Replication.MasterHost),
+		repl.WithMasterPort(config.Replication.MasterPort),
+	)
 	extraGoroutines = append(extraGoroutines, replicator.Synchronize)
 
 	return &App{

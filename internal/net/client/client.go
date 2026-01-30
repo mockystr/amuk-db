@@ -13,12 +13,16 @@ type Client struct {
 	writer *resp.Writer
 }
 
-func New(host string, port int) (*Client, func(), error) {
+func New(host string, port int) (*Client, error) {
 	conn, err := net.Dial("tcp", fmt.Sprintf("%s:%d", host, port))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return &Client{conn: conn, reader: resp.NewReader(conn), writer: resp.NewWriter(conn)}, func() { _ = conn.Close() }, nil
+	return &Client{
+		conn:   conn,
+		reader: resp.NewReader(conn),
+		writer: resp.NewWriter(conn),
+	}, nil
 }
 
 func (c *Client) Send(cmd resp.Value) error {
@@ -31,4 +35,8 @@ func (c *Client) Recv() (resp.Value, error) {
 		return resp.Value{}, err
 	}
 	return val, nil
+}
+
+func (c *Client) Close() error {
+	return c.conn.Close()
 }
