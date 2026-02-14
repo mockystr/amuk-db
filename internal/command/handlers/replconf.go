@@ -6,22 +6,26 @@ import (
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
-	"github.com/codecrafters-io/redis-starter-go/internal/repl"
+	"github.com/codecrafters-io/redis-starter-go/internal/replication"
 )
 
 type Replconf struct {
 	log        *slog.Logger
-	replicator *repl.Replicator
+	replicator *replication.Manager
 }
 
-func NewReplconf(log *slog.Logger, replicator *repl.Replicator) *Replconf {
+func NewReplconf(log *slog.Logger, replicator *replication.Manager) *Replconf {
 	return &Replconf{
 		log:        log,
 		replicator: replicator,
 	}
 }
 
-func (h *Replconf) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
+func (h *Replconf) IsMutating([]resp.Value) bool {
+	return false
+}
+
+func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) != 3 {
 		return resp.Value{}, command.ErrWrongArgumentsCount
 	}

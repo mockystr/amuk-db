@@ -13,7 +13,11 @@ func NewEcho() *Echo {
 	return &Echo{}
 }
 
-func (h *Echo) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
+func (h *Echo) IsMutating([]resp.Value) bool {
+	return false
+}
+
+func (h *Echo) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) != 2 {
 		return resp.NullValue, command.ErrWrongArgumentsCount
 	}

@@ -29,8 +29,8 @@ func (c *Client) Send(cmd resp.Value) error {
 	return c.writer.WriteValue(cmd)
 }
 
-func (c *Client) Recv() (resp.Value, error) {
-	val, err := c.reader.ReadValue()
+func (c *Client) Recv(expectTrailing bool) (resp.Value, error) {
+	val, err := c.reader.ReadValue(expectTrailing)
 	if err != nil {
 		return resp.Value{}, err
 	}

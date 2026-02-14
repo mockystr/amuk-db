@@ -20,7 +20,11 @@ func NewConfig(rdbDir, rdbFileName string) *Config {
 	}
 }
 
-func (h *Config) Handle(_ context.Context, cmd []resp.Value) (resp.Value, error) {
+func (h *Config) IsMutating(cmd []resp.Value) bool {
+	return strings.ToUpper(cmd[1].String()) == "GET"
+}
+
+func (h *Config) Unary(_ context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) < 3 {
 		return resp.NullValue, command.ErrWrongArgumentsCount
 	}

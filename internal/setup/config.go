@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/repl"
+	"github.com/codecrafters-io/redis-starter-go/internal/replication"
 	"github.com/samber/lo"
 )
 
@@ -26,7 +26,7 @@ type RDBConfig struct {
 	FileName string
 }
 type ReplicationConfig struct {
-	Role       repl.Role
+	Role       replication.Role
 	InitialID  string
 	MasterHost string
 	MasterPort int
@@ -46,7 +46,7 @@ func NewConfig() *Config {
 	}
 
 	replicationConfig := ReplicationConfig{
-		Role:       repl.Master,
+		Role:       replication.Master,
 		InitialID:  lo.Must(generateSHA(40)),
 		MasterHost: "127.0.0.1",
 		MasterPort: serverConfig.Port,
@@ -58,10 +58,10 @@ func NewConfig() *Config {
 			panic("invalid replicaof flag format")
 		}
 
-		replicationConfig.Role = repl.Slave
+		replicationConfig.Role = replication.Slave
 		replicationConfig.MasterHost = parts[0]
 		replicationConfig.MasterPort = lo.Must(strconv.Atoi(parts[1]))
-		replicationConfig.InitialID = repl.UnknownReplicaID
+		replicationConfig.InitialID = replication.UnknownReplicaID
 	}
 
 	return &Config{

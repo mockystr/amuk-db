@@ -19,18 +19,10 @@ func NewSimpleString(str string) Value {
 	return Value{typ: SimpleStringType, str: []byte(str)}
 }
 
-func NewBulkString(str string) Value {
-	return Value{typ: BulkStringType, str: []byte(str)}
+func NewBulkString(str string, opts ...Option) Value {
+	return Value{options: newOptions(opts...), typ: BulkStringType, str: []byte(str)}
 }
 
 func NewArray(arr []Value) Value {
 	return Value{typ: ArrayType, array: arr}
-}
-
-func NewRDB(str []byte) Value {
-	return Value{typ: BulkStringType, str: str, noTrailing: true}
-}
-
-func NewSequence(cmds []Value) Value {
-	return Value{typ: SequenceType, array: cmds}
 }

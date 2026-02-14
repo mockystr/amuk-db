@@ -1,0 +1,255 @@
+package replication
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"sync"
+
+	"github.com/codecrafters-io/redis-starter-go/internal/command"
+	"github.com/codecrafters-io/redis-starter-go/internal/net/client"
+	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/google/uuid"
+)
+
+type Role = string
+
+const (
+	Master Role = "master"
+	Slave  Role = "slave"
+
+	UnknownReplicaID = "?"
+)
+
+type Manager struct {
+	*options
+
+	log *slog.Logger
+
+	role   Role
+	id     string
+	offset int64
+
+	subscribers *sync.Map
+	dispatch    command.DispatchFunc
+}
+
+func NewManager(log *slog.Logger, role Role, initialID string, opts ...Option) *Manager {
+	o := defaultOptions()
+	for _, opt := range opts {
+		opt(o)
+	}
+
+	return &Manager{
+		options: o,
+
+		log: log,
+
+		role:   role,
+		id:     initialID,
+		offset: 0,
+
+		subscribers: &sync.Map{},
+	}
+}
+
+func (m *Manager) SetDispatch(dispatch command.DispatchFunc) {
+	m.dispatch = dispatch
+}
+
+func (m *Manager) Info() *Info {
+	return &Info{
+		Role:   m.role,
+		ID:     m.id,
+		Offset: m.offset,
+	}
+}
+
+func (m *Manager) ID() string     { return m.id }
+func (m *Manager) Offset() int64  { return m.offset }
+func (m *Manager) IsMaster() bool { return m.role == Master }
+
+func (m *Manager) Synchronize(ctx context.Context) {
+	if m.role == Master {
+		return
+	}
+
+	m.log.Info("starting synchronization")
+
+	cl, err := client.New(m.masterHost, m.masterPort)
+	if err != nil {
+		m.log.Error("failed to connect to master", "error", err)
+		return
+	}
+	defer cl.Close()
+
+	if err := m.handshake(cl); err != nil {
+		m.log.Error("failed to handshake", "err", err)
+		return
+	}
+
+	m.log.Info("handshake complete")
+
+	if err = m.applyMutatingCmdsFromMaster(ctx, cl); err != nil {
+		m.log.Error("failed to apply mutating commands", "err", err)
+	}
+	return
+}
+
+func (m *Manager) handshake(cl *client.Client) error {
+	if err := m.handshakePing(cl); err != nil {
+		return err
+	}
+	if err := m.handshakeReplConfPort(cl); err != nil {
+		return err
+	}
+	if err := m.handshakeReplConfPsync(cl); err != nil {
+		return nil
+	}
+	if err := m.handshakePsync(cl); err != nil {
+		return nil
+	}
+
+	return nil
+}
+
+func (m *Manager) handshakePing(cl *client.Client) error {
+	if err := cl.Send(resp.NewArray([]resp.Value{resp.PingValue})); err != nil {
+		return err
+	}
+	return m.waitResponse(cl, resp.PongValue)
+}
+
+func (m *Manager) handshakeReplConfPort(cl *client.Client) error {
+	cmd := []resp.Value{
+		resp.NewBulkString("replconf"),
+		resp.NewBulkString("listening-port"),
+		resp.NewBulkString(strconv.Itoa(m.port)),
+	}
+	if err := cl.Send(resp.NewArray(cmd)); err != nil {
+		return err
+	}
+	return m.waitResponse(cl, resp.OkValue)
+}
+
+func (m *Manager) handshakeReplConfPsync(cl *client.Client) error {
+	cmd := []resp.Value{
+		resp.NewBulkString("replconf"),
+		resp.NewBulkString("capa"),
+		resp.NewBulkString("psync2"),
+	}
+	if err := cl.Send(resp.NewArray(cmd)); err != nil {
+		return err
+	}
+	return m.waitResponse(cl, resp.OkValue)
+}
+
+func (m *Manager) handshakePsync(cl *client.Client) error {
+	cmd := []resp.Value{
+		resp.NewBulkString("psync"),
+		resp.NewBulkString(m.id),
+		resp.NewBulkString("-1"),
+	}
+	return cl.Send(resp.NewArray(cmd))
+}
+
+func (m *Manager) waitResponse(cl *client.Client, expectedResp resp.Value) error {
+	response, err := cl.Recv(true)
+	if err != nil {
+		return err
+	}
+	if response.Type() != expectedResp.Type() || response.String() != expectedResp.String() {
+		return fmt.Errorf("unexpected response: %s\n", response.String())
+	}
+	return nil
+}
+
+func (m *Manager) applyMutatingCmdsFromMaster(ctx context.Context, cl *client.Client) error {
+	var (
+		cmd resp.Value
+		err error
+	)
+
+	// we expect here fullresync simple string
+	cmd, err = cl.Recv(true)
+	if err != nil {
+		return err
+	}
+	m.log.Info("received command", "cmd", cmd.String())
+
+	// we expect here rdb snapshot without trailing
+	cmd, err = cl.Recv(false)
+	if err != nil {
+		return err
+	}
+	m.log.Info("received command", "cmd", cmd.String())
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+
+		cmd, err = cl.Recv(true)
+		if err != nil {
+			return err
+		}
+		m.log.Info("received command", "cmd", cmd.String())
+		if cmd.Type() != resp.ArrayType {
+			m.log.Error("unexpected command type", "cmd", cmd.String())
+		}
+
+		inCmd := cmd.Array()
+		handler, err := m.dispatch(inCmd)
+		if err != nil {
+			m.log.Error("failed to dispatch command", "cmd", cmd.String(), "err", err)
+			continue
+		}
+
+		switch handler := handler.(type) {
+		case command.UnaryHandler:
+			_, err := handler.Unary(ctx, inCmd)
+			if err != nil {
+				return err
+			}
+		default:
+			m.log.Error("unexpected handler type", "cmd", cmd.String(), "handler", handler)
+		}
+	}
+}
+
+type SubscriberCallback func(resp.Value) bool
+
+func (m *Manager) SubscribeOnMutatingCmds(id uuid.UUID, callback SubscriberCallback) {
+	if m.role != Master {
+		return
+	}
+
+	m.subscribers.Store(id, callback)
+	m.log.Info("registered replica", "id", id)
+}
+
+func (m *Manager) UnsubscribeOnMutatingCmds(id uuid.UUID) {
+	if m.role != Master {
+		return
+	}
+
+	m.subscribers.Delete(id)
+	m.log.Info("unregistered replica", "id", id)
+}
+
+func (m *Manager) SpreadMutatingCmd(cmd resp.Value) {
+	if m.role != Master {
+		return
+	}
+
+	m.subscribers.Range(func(k, v interface{}) bool {
+		callback := v.(SubscriberCallback)
+		if res := callback(cmd); !res {
+			m.UnsubscribeOnMutatingCmds(k.(uuid.UUID))
+		}
+		return true
+	})
+}

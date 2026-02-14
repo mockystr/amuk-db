@@ -12,6 +12,10 @@ func NewPing() *Ping {
 	return &Ping{}
 }
 
-func (h *Ping) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
+func (h *Ping) IsMutating([]resp.Value) bool {
+	return false
+}
+
+func (h *Ping) Unary(context.Context, []resp.Value) (resp.Value, error) {
 	return resp.PongValue, nil
 }

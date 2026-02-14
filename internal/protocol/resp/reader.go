@@ -15,7 +15,7 @@ func NewReader(rd io.Reader) *Reader {
 	return r
 }
 
-func (r *Reader) ReadValue() (Value, error) {
+func (r *Reader) ReadValue(expectTrailing bool) (Value, error) {
 	var val Value
 
 	c, err := r.inner.ReadByte()
@@ -29,7 +29,7 @@ func (r *Reader) ReadValue() (Value, error) {
 	case ':':
 		val, err = r.readIntegerValue()
 	case '$':
-		val, err = r.readBulkValue()
+		val, err = r.readBulkValue(expectTrailing)
 	case '*':
 		val, err = r.readArrayValue()
 	default:
@@ -48,7 +48,6 @@ func (r *Reader) readLine() (line []byte, n int, err error) {
 		if err != nil {
 			return nil, 0, err
 		}
-		//fmt.Println(string(b))
 		n += len(b)
 		line = append(line, b...)
 		if len(line) >= 2 && line[len(line)-2] == '\r' {
@@ -67,7 +66,7 @@ func (r *Reader) readSimpleValue(typ byte) (val Value, err error) {
 	return Value{typ: Type(typ), str: line}, nil
 }
 
-func (r *Reader) readBulkValue() (Value, error) {
+func (r *Reader) readBulkValue(expectTrailing bool) (Value, error) {
 	l, err := r.readInt()
 	if err != nil {
 		if _, ok := err.(*errProtocol); ok {
@@ -82,12 +81,17 @@ func (r *Reader) readBulkValue() (Value, error) {
 		return NullValue, &errProtocol{"invalid bulk length"}
 	}
 
-	b := make([]byte, l+2)
+	length := l
+	if expectTrailing {
+		length += 2
+	}
+
+	b := make([]byte, length)
 	_, err = io.ReadFull(r.inner, b)
 	if err != nil {
 		return NullValue, err
 	}
-	if b[l] != '\r' || b[l+1] != '\n' {
+	if expectTrailing && (b[l] != '\r' || b[l+1] != '\n') {
 		return NullValue, &errProtocol{"invalid bulk line ending"}
 	}
 	return Value{typ: '$', str: b[:l]}, nil
@@ -108,7 +112,7 @@ func (r *Reader) readArrayValue() (Value, error) {
 	var arrElement Value
 	vals := make([]Value, l)
 	for i := 0; i < l; i++ {
-		arrElement, err = r.ReadValue()
+		arrElement, err = r.ReadValue(true)
 		if err != nil {
 			return NullValue, err
 		}

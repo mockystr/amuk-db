@@ -4,19 +4,23 @@ import (
 	"context"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
-	"github.com/codecrafters-io/redis-starter-go/internal/repl"
+	"github.com/codecrafters-io/redis-starter-go/internal/replication"
 )
 
 type Info struct {
-	replicator *repl.Replicator
+	replicator *replication.Manager
 }
 
-func NewInfo(replicator *repl.Replicator) *Info {
+func NewInfo(replicator *replication.Manager) *Info {
 	return &Info{
 		replicator: replicator,
 	}
 }
 
-func (h *Info) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
+func (h *Info) IsMutating([]resp.Value) bool {
+	return false
+}
+
+func (h *Info) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	return resp.NewBulkString(h.replicator.Info().String()), nil
 }

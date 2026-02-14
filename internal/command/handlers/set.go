@@ -28,7 +28,11 @@ func NewSet(store storage.Contract) *Set {
 	}
 }
 
-func (h *Set) Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
+func (h *Set) IsMutating([]resp.Value) bool {
+	return true
+}
+
+func (h *Set) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	schema, err := h.parseCmd(cmd)
 	if err != nil {
 		return resp.NullValue, err

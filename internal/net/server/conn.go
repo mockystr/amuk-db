@@ -8,15 +8,18 @@ import (
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
+	"github.com/codecrafters-io/redis-starter-go/internal/replication"
 )
 
 type ConnectionHandler struct {
-	dispatch command.DispatchFunc
+	replManager *replication.Manager
+	dispatch    command.DispatchFunc
 }
 
-func NewConnectionHandler(dispatch command.DispatchFunc) *ConnectionHandler {
+func NewConnectionHandler(replManager *replication.Manager, dispatch command.DispatchFunc) *ConnectionHandler {
 	return &ConnectionHandler{
-		dispatch: dispatch,
+		replManager: replManager,
+		dispatch:    dispatch,
 	}
 }
 
@@ -37,40 +40,45 @@ func (h *ConnectionHandler) Handle(ctx context.Context, reader *resp.Reader, wri
 }
 
 func (h *ConnectionHandler) handle(ctx context.Context, reader *resp.Reader, writer *resp.Writer) error {
-	cmd, err := h.GetIncomingCmd(reader)
+	inCmd, err := h.GetIncomingCmd(reader)
 	if err != nil {
 		return err
 	}
-
-	handler, err := h.dispatch(cmd)
+	handler, err := h.dispatch(inCmd)
 	if handler == nil {
 		return writer.WriteError(err)
 	}
 
-	response, err := handler.Handle(ctx, cmd)
-	if err != nil {
-		return writer.WriteError(err)
-	}
-
-	if response.Type() == resp.SequenceType {
-		for _, responsePart := range response.Array() {
-			err = writer.WriteValue(responsePart)
-			if err != nil {
-				return writer.WriteError(err)
-			}
+	switch handler := handler.(type) {
+	case command.UnaryHandler:
+		response, err := handler.Unary(ctx, inCmd)
+		if err != nil {
+			return writer.WriteError(err)
 		}
-	} else {
+
 		err = writer.WriteValue(response)
 		if err != nil {
 			return writer.WriteError(err)
 		}
+	case command.StreamHandler:
+		connStream := newStream(writer)
+		err := handler.Stream(ctx, inCmd, &connStream)
+		if err != nil {
+			return writer.WriteError(err)
+		}
+	default:
+		return writer.WriteError(fmt.Errorf("unexpected handler type: %T", handler))
+	}
+
+	if handler.IsMutating(inCmd) {
+		h.replManager.SpreadMutatingCmd(resp.NewArray(inCmd))
 	}
 
 	return nil
 }
 
 func (h *ConnectionHandler) GetIncomingCmd(reader *resp.Reader) ([]resp.Value, error) {
-	val, err := reader.ReadValue()
+	val, err := reader.ReadValue(true)
 	if err != nil {
 		return nil, err
 	}

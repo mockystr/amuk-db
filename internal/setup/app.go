@@ -5,7 +5,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/codecrafters-io/redis-starter-go/internal/repl"
+	"github.com/codecrafters-io/redis-starter-go/internal/command"
+	"github.com/codecrafters-io/redis-starter-go/internal/command/handlers"
+	"github.com/codecrafters-io/redis-starter-go/internal/replication"
 )
 
 type Worker interface {
@@ -27,18 +29,32 @@ func NewApp(log *slog.Logger) (*App, func(), error) {
 		return nil, nil, err
 	}
 
-	replicator := repl.NewReplicator(
+	replManager := replication.NewManager(
 		log,
 		config.Replication.Role,
 		config.Replication.InitialID,
-		repl.WithPort(config.Server.Port),
-		repl.WithMasterHost(config.Replication.MasterHost),
-		repl.WithMasterPort(config.Replication.MasterPort),
+		replication.WithPort(config.Server.Port),
+		replication.WithMasterHost(config.Replication.MasterHost),
+		replication.WithMasterPort(config.Replication.MasterPort),
 	)
-	extraGoroutines = append(extraGoroutines, replicator.Synchronize)
+
+	commandsRegistry := command.NewRegistry(
+		command.WithHandler("ECHO", handlers.NewEcho()),
+		command.WithHandler("PING", handlers.NewPing()),
+		command.WithHandler("GET", handlers.NewGet(store)),
+		command.WithHandler("SET", handlers.NewSet(store)),
+		command.WithHandler("CONFIG", handlers.NewConfig(config.RDB.Dir, config.RDB.FileName)),
+		command.WithHandler("KEYS", handlers.NewKeys(store)),
+		command.WithHandler("INFO", handlers.NewInfo(replManager)),
+		command.WithHandler("REPLCONF", handlers.NewReplconf(log, replManager)),
+		command.WithHandler("PSYNC", handlers.NewPsync(log, store, replManager)),
+	)
+	replManager.SetDispatch(commandsRegistry.Dispatch)
+
+	extraGoroutines = append(extraGoroutines, replManager.Synchronize)
 
 	return &App{
-		CmdService: func() (Worker, error) { return serverCmd(log, store, replicator, config) },
+		CmdService: func() (Worker, error) { return serverCmd(log, store, replManager, commandsRegistry.Dispatch, config) },
 
 		ExtraGoroutines: extraGoroutines,
 	}, func() {}, nil

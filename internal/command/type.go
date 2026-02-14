@@ -7,8 +7,22 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 )
 
+type (
+	StreamOut interface {
+		Send(context.Context, resp.Value) error
+	}
+)
+
 type Handler interface {
-	Handle(ctx context.Context, cmd []resp.Value) (resp.Value, error)
+	IsMutating(cmd []resp.Value) bool
+}
+
+type UnaryHandler interface {
+	Unary(ctx context.Context, inCmd []resp.Value) (resp.Value, error)
+}
+
+type StreamHandler interface {
+	Stream(ctx context.Context, inCmds []resp.Value, outCmds StreamOut) error
 }
 
 var (

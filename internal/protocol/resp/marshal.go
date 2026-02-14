@@ -6,8 +6,8 @@ import (
 )
 
 func marshalSimple(typ Type, b []byte) ([]byte, error) {
-	res := make([]byte, 3+len(b))
-
+	length := len(b) + 3
+	res := make([]byte, length)
 	res[0] = byte(typ)
 
 	copy(res[1:], b)
@@ -23,11 +23,11 @@ func marshalBulk(v Value) ([]byte, error) {
 	}
 
 	sizeBytes := []byte(strconv.FormatInt(int64(len(v.str)), 10))
-	serviceBytesCount := 5
+	controlBytesCount := 5
 	if v.noTrailing {
-		serviceBytesCount = 3
+		controlBytesCount = 3
 	}
-	res := make([]byte, serviceBytesCount+len(sizeBytes)+len(v.str))
+	res := make([]byte, controlBytesCount+len(sizeBytes)+len(v.str))
 
 	res[0] = '$'
 
