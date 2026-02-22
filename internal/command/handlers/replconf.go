@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
@@ -30,5 +31,15 @@ func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, err
 		return resp.Value{}, command.ErrWrongArgumentsCount
 	}
 	h.log.Info("got replconf", "key", cmd[1].String(), "value", cmd[2].String())
+
+	switch strings.ToUpper(cmd[1].String()) {
+	case "GETACK":
+		return resp.NewArray([]resp.Value{
+			resp.NewBulkString("replconf"),
+			resp.NewBulkString("ack"),
+			resp.NewBulkString("0"),
+		}), nil
+	}
+
 	return resp.OkValue, nil
 }
