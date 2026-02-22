@@ -33,13 +33,22 @@ func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, err
 	h.log.Info("got replconf", "key", cmd[1].String(), "value", cmd[2].String())
 
 	switch strings.ToUpper(cmd[1].String()) {
-	case "GETACK":
+	case "GET":
+		return h.get(cmd)
+	default:
+		return resp.NullValue, command.ErrUnknownCommand
+	}
+}
+
+func (h *Replconf) get(cmd []resp.Value) (resp.Value, error) {
+	switch strings.ToUpper(cmd[2].String()) {
+	case "ACK":
 		return resp.NewArray([]resp.Value{
 			resp.NewBulkString("replconf"),
 			resp.NewBulkString("ack"),
 			resp.NewBulkString("0"),
 		}), nil
+	default:
+		return resp.NullValue, command.ErrUnknownCommand
 	}
-
-	return resp.OkValue, nil
 }
