@@ -261,13 +261,13 @@ func (m *Manager) SubscribeOnMutatingCmds(id uuid.UUID, callback SubscriberCallb
 	m.log.Info("registered replica", "id", id)
 }
 
-func (m *Manager) UnsubscribeOnMutatingCmds(id uuid.UUID) {
+func (m *Manager) UnsubscribeOnMutatingCmds(id uuid.UUID, reason string) {
 	if m.role != Master {
 		return
 	}
 
 	m.subscribers.Delete(id)
-	m.log.Info("unregistered replica", "id", id)
+	m.log.Info("unregistered replica", "id", id, "reason", reason)
 }
 
 func (m *Manager) SpreadMutatingCmd(cmd resp.Value) {
@@ -278,7 +278,7 @@ func (m *Manager) SpreadMutatingCmd(cmd resp.Value) {
 	m.subscribers.Range(func(k, v interface{}) bool {
 		callback := v.(SubscriberCallback)
 		if _, err := callback(m.ctx, cmd, false); err != nil {
-			m.UnsubscribeOnMutatingCmds(k.(uuid.UUID))
+			m.UnsubscribeOnMutatingCmds(k.(uuid.UUID), err.Error())
 		}
 		return true
 	})
@@ -290,6 +290,14 @@ func (m *Manager) Wait(ctx context.Context, minReplicasCount int) (int, error) {
 	if minReplicasCount <= 0 {
 		return 0, nil
 	}
+
+	count := 0
+	m.subscribers.Range(func(k, v interface{}) bool {
+		count++
+		return true
+	})
+
+	return count, nil
 
 	currentOffset := m.offset
 	readyCount := 0

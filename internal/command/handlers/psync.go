@@ -67,7 +67,7 @@ func (h *Psync) Stream(ctx context.Context, initialCmds []resp.Value, stream com
 		return recvCmd, nil
 	}
 	h.replicator.SubscribeOnMutatingCmds(replicaId, callback)
-	defer h.replicator.UnsubscribeOnMutatingCmds(replicaId)
+	defer h.replicator.UnsubscribeOnMutatingCmds(replicaId, "closing")
 
 	<-ctx.Done()
 
