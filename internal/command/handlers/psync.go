@@ -31,13 +31,11 @@ func NewPsync(log *slog.Logger, store storage.Contract, replicator *replication.
 func (h *Psync) IsMutating([]resp.Value) bool       { return false }
 func (h *Psync) ResponseToMaster([]resp.Value) bool { return false }
 
-func (h *Psync) Stream(ctx context.Context, inCmds []resp.Value, outCmds command.StreamOut) error {
-	var err error
-
+func (h *Psync) Stream(ctx context.Context, initialCmds []resp.Value, stream command.Stream) error {
 	if !h.replicator.IsMaster() {
 		return fmt.Errorf("node is not a master")
 	}
-	if err = h.sendRdb(ctx, outCmds); err != nil {
+	if err := h.sendRdb(ctx, stream); err != nil {
 		return err
 	}
 
@@ -45,12 +43,28 @@ func (h *Psync) Stream(ctx context.Context, inCmds []resp.Value, outCmds command
 	defer cancel()
 
 	replicaId := uuid.New()
-	callback := func(val resp.Value) bool {
-		if err := outCmds.Send(ctx, val); err != nil {
-			cancel()
-			return false
+	callback := func(ctx context.Context, val resp.Value, waitResp bool) (resp.Value, error) {
+		var err error
+		defer func() {
+			if err != nil {
+				cancel()
+			}
+		}()
+
+		err = stream.Send(ctx, val)
+		if err != nil {
+			return resp.Value{}, err
 		}
-		return true
+		if !waitResp {
+			return resp.Value{}, nil
+		}
+
+		var recvCmd resp.Value
+		recvCmd, err = stream.Recv(ctx)
+		if err != nil {
+			return resp.Value{}, err
+		}
+		return recvCmd, nil
 	}
 	h.replicator.SubscribeOnMutatingCmds(replicaId, callback)
 	defer h.replicator.UnsubscribeOnMutatingCmds(replicaId)
@@ -60,7 +74,7 @@ func (h *Psync) Stream(ctx context.Context, inCmds []resp.Value, outCmds command
 	return nil
 }
 
-func (h *Psync) sendRdb(ctx context.Context, outCmds command.StreamOut) error {
+func (h *Psync) sendRdb(ctx context.Context, stream command.Stream) error {
 	var err error
 
 	info := h.replicator.Info()
@@ -75,11 +89,11 @@ func (h *Psync) sendRdb(ctx context.Context, outCmds command.StreamOut) error {
 	}
 
 	fullResync := resp.NewSimpleString(fmt.Sprintf("FULLRESYNC %s %d", info.ID, info.Offset))
-	if err = outCmds.Send(ctx, fullResync); err != nil {
+	if err = stream.Send(ctx, fullResync); err != nil {
 		return err
 	}
 
-	if err = outCmds.Send(ctx, resp.NewBulkString(string(rdbContent), resp.WithNoTrailing())); err != nil {
+	if err = stream.Send(ctx, resp.NewBulkString(string(rdbContent), resp.WithNoTrailing())); err != nil {
 		return err
 	}
 

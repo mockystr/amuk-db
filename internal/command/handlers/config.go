@@ -52,5 +52,5 @@ func (h *Config) get(cmd []resp.Value) (resp.Value, error) {
 		response = append(response, configKey, resp.NewBulkString(configVal))
 	}
 
-	return resp.NewArray(response), nil
+	return resp.NewArray(response...), nil
 }

@@ -37,11 +37,11 @@ func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, err
 
 	switch strings.ToUpper(cmd[1].String()) {
 	case "GETACK":
-		return resp.NewArray([]resp.Value{
+		return resp.NewArray(
 			resp.NewBulkString("REPLCONF"),
 			resp.NewBulkString("ACK"),
 			resp.NewBulkString(strconv.Itoa(h.replicator.Offset())),
-		}), nil
+		), nil
 	default:
 		// mute unknown cmd errors here
 		return resp.OkValue, nil

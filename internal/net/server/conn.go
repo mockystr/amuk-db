@@ -61,7 +61,7 @@ func (h *ConnectionHandler) handle(ctx context.Context, reader *resp.Reader, wri
 			return writer.WriteError(err)
 		}
 	case command.StreamHandler:
-		connStream := newStream(writer)
+		connStream := newStream(reader, writer)
 		err := handler.Stream(ctx, inCmd, &connStream)
 		if err != nil {
 			return writer.WriteError(err)
@@ -71,7 +71,7 @@ func (h *ConnectionHandler) handle(ctx context.Context, reader *resp.Reader, wri
 	}
 
 	if handler.IsMutating(inCmd) {
-		h.replManager.SpreadMutatingCmd(resp.NewArray(inCmd))
+		h.replManager.SpreadMutatingCmd(resp.NewArray(inCmd...))
 	}
 
 	return nil

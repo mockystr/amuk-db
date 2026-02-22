@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/net/client"
@@ -26,6 +27,9 @@ const (
 type Manager struct {
 	*options
 
+	ctx    context.Context
+	cancel context.CancelFunc
+
 	log *slog.Logger
 
 	role   Role
@@ -42,8 +46,13 @@ func NewManager(log *slog.Logger, role Role, initialID string, opts ...Option) *
 		opt(o)
 	}
 
+	ctx, cancel := context.WithCancel(context.Background())
+
 	return &Manager{
 		options: o,
+
+		ctx:    ctx,
+		cancel: cancel,
 
 		log: log,
 
@@ -53,6 +62,10 @@ func NewManager(log *slog.Logger, role Role, initialID string, opts ...Option) *
 
 		subscribers: &sync.Map{},
 	}
+}
+
+func (m *Manager) Close() {
+	m.cancel()
 }
 
 func (m *Manager) SetDispatch(dispatch command.DispatchFunc) {
@@ -116,43 +129,42 @@ func (m *Manager) handshake(cl *client.Client) error {
 }
 
 func (m *Manager) handshakePing(cl *client.Client) error {
-	if err := cl.Send(resp.NewArray([]resp.Value{resp.PingValue})); err != nil {
+	if err := cl.Send(resp.NewArray(resp.PingValue)); err != nil {
 		return err
 	}
 	return m.waitResponse(cl, resp.PongValue)
 }
 
 func (m *Manager) handshakeReplConfPort(cl *client.Client) error {
-	cmd := []resp.Value{
+	err := cl.Send(resp.NewArray(
 		resp.NewBulkString("replconf"),
 		resp.NewBulkString("listening-port"),
 		resp.NewBulkString(strconv.Itoa(m.port)),
-	}
-	if err := cl.Send(resp.NewArray(cmd)); err != nil {
+	))
+	if err != nil {
 		return err
 	}
 	return m.waitResponse(cl, resp.OkValue)
 }
 
 func (m *Manager) handshakeReplConfPsync(cl *client.Client) error {
-	cmd := []resp.Value{
+	err := cl.Send(resp.NewArray(
 		resp.NewBulkString("replconf"),
 		resp.NewBulkString("capa"),
 		resp.NewBulkString("psync2"),
-	}
-	if err := cl.Send(resp.NewArray(cmd)); err != nil {
+	))
+	if err != nil {
 		return err
 	}
 	return m.waitResponse(cl, resp.OkValue)
 }
 
 func (m *Manager) handshakePsync(cl *client.Client) error {
-	cmd := []resp.Value{
+	return cl.Send(resp.NewArray(
 		resp.NewBulkString("psync"),
 		resp.NewBulkString(m.id),
 		resp.NewBulkString("-1"),
-	}
-	return cl.Send(resp.NewArray(cmd))
+	))
 }
 
 func (m *Manager) waitResponse(cl *client.Client, expectedResp resp.Value) error {
@@ -238,7 +250,7 @@ func (m *Manager) applyMutatingCmdsFromMaster(ctx context.Context, cl *client.Cl
 	}
 }
 
-type SubscriberCallback func(resp.Value) bool
+type SubscriberCallback func(ctx context.Context, val resp.Value, waitResp bool) (resp.Value, error)
 
 func (m *Manager) SubscribeOnMutatingCmds(id uuid.UUID, callback SubscriberCallback) {
 	if m.role != Master {
@@ -265,11 +277,75 @@ func (m *Manager) SpreadMutatingCmd(cmd resp.Value) {
 
 	m.subscribers.Range(func(k, v interface{}) bool {
 		callback := v.(SubscriberCallback)
-		if res := callback(cmd); !res {
+		if _, err := callback(m.ctx, cmd, false); err != nil {
 			m.UnsubscribeOnMutatingCmds(k.(uuid.UUID))
 		}
 		return true
 	})
 
 	m.offset += len(lo.Must(cmd.Marshal()))
+}
+
+func (m *Manager) Wait(ctx context.Context, minReplicasCount int) (int, error) {
+	if minReplicasCount <= 0 {
+		return 0, nil
+	}
+
+	currentOffset := m.offset
+	readyCount := 0
+	readyReplicasCh := make(chan struct{}, 1)
+	defer close(readyReplicasCh)
+
+	cmd := resp.NewArray(
+		resp.NewBulkString("REPLCONF"),
+		resp.NewBulkString("GETACK"),
+		resp.NewBulkString("*"),
+	)
+
+	m.subscribers.Range(func(k, v interface{}) bool {
+		callback := v.(SubscriberCallback)
+
+		go func() {
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				default:
+				}
+
+				res, err := callback(ctx, cmd, true)
+				if err != nil {
+					return
+				}
+
+				arr := res.Array()
+				if len(arr) != 3 {
+					m.log.Error("unexpected result length, got res", "received", arr)
+					return
+				}
+
+				replicaOffset := arr[2].Integer()
+				if currentOffset <= replicaOffset {
+					readyReplicasCh <- struct{}{}
+					return
+				}
+
+				m.log.Info("replica is behind master. wait before next try", "master_offset", currentOffset, "replica_offset", replicaOffset)
+				time.Sleep(200 * time.Millisecond)
+			}
+		}()
+		return true
+	})
+
+	for {
+		select {
+		case <-ctx.Done():
+			return readyCount, ctx.Err()
+		case <-readyReplicasCh:
+			readyCount++
+			if readyCount >= minReplicasCount {
+				return readyCount, nil
+			}
+		}
+	}
 }

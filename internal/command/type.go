@@ -8,7 +8,8 @@ import (
 )
 
 type (
-	StreamOut interface {
+	Stream interface {
+		Recv(context.Context) (resp.Value, error)
 		Send(context.Context, resp.Value) error
 	}
 )
@@ -23,7 +24,7 @@ type UnaryHandler interface {
 }
 
 type StreamHandler interface {
-	Stream(ctx context.Context, inCmds []resp.Value, outCmds StreamOut) error
+	Stream(ctx context.Context, initialCmds []resp.Value, stream Stream) error
 }
 
 var (

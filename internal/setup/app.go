@@ -47,6 +47,7 @@ func NewApp(log *slog.Logger, config *Config) (*App, func(), error) {
 		command.WithHandler("INFO", handlers.NewInfo(replManager)),
 		command.WithHandler("REPLCONF", handlers.NewReplconf(log, replManager)),
 		command.WithHandler("PSYNC", handlers.NewPsync(log, store, replManager)),
+		command.WithHandler("WAIT", handlers.NewWait(log, replManager)),
 	)
 	replManager.SetDispatch(commandsRegistry.Dispatch)
 

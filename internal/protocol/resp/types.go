@@ -23,6 +23,10 @@ func NewBulkString(str string, opts ...Option) Value {
 	return Value{options: newOptions(opts...), typ: BulkStringType, str: []byte(str)}
 }
 
-func NewArray(arr []Value) Value {
+func NewArray(arr ...Value) Value {
 	return Value{typ: ArrayType, array: arr}
+}
+
+func NewInteger(i int) Value {
+	return Value{typ: IntegerType, integer: i}
 }

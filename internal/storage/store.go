@@ -107,7 +107,7 @@ func (r *Store) Keys(string) resp.Value {
 			keys = append(keys, resp.NewBulkString(key))
 		}
 	}
-	return resp.NewArray(keys)
+	return resp.NewArray(keys...)
 }
 
 func (r *Store) Flush(writer io.Writer) error {
