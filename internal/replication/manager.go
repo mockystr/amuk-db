@@ -11,6 +11,7 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/internal/net/client"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
 	"github.com/google/uuid"
+	"github.com/samber/lo"
 )
 
 type Role = string
@@ -29,7 +30,7 @@ type Manager struct {
 
 	role   Role
 	id     string
-	offset int64
+	offset int
 
 	subscribers *sync.Map
 	dispatch    command.DispatchFunc
@@ -67,7 +68,7 @@ func (m *Manager) Info() *Info {
 }
 
 func (m *Manager) ID() string     { return m.id }
-func (m *Manager) Offset() int64  { return m.offset }
+func (m *Manager) Offset() int    { return m.offset }
 func (m *Manager) IsMaster() bool { return m.role == Master }
 
 func (m *Manager) Synchronize(ctx context.Context) {
@@ -225,7 +226,15 @@ func (m *Manager) applyMutatingCmdsFromMaster(ctx context.Context, cl *client.Cl
 			}
 		default:
 			m.log.Error("unexpected handler type", "cmd", cmd.String(), "handler", handler)
+			return command.ErrUnknownCommand
 		}
+
+		b, err := cmd.Marshal()
+		if err != nil {
+			m.log.Error("failed to marshal command", "cmd", cmd.String(), "err", err)
+			return err
+		}
+		m.offset += len(b)
 	}
 }
 
@@ -261,4 +270,6 @@ func (m *Manager) SpreadMutatingCmd(cmd resp.Value) {
 		}
 		return true
 	})
+
+	m.offset += len(lo.Must(cmd.Marshal()))
 }

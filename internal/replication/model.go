@@ -8,7 +8,7 @@ import (
 type Info struct {
 	Role   Role
 	ID     string
-	Offset int64
+	Offset int
 }
 
 func (i Info) String() string {

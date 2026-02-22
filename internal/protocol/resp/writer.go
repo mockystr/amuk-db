@@ -13,7 +13,7 @@ func NewWriter(writer io.Writer) *Writer {
 }
 
 func (w *Writer) WriteValue(v Value) error {
-	b, err := v.marshal()
+	b, err := v.Marshal()
 	if err != nil {
 		return err
 	}

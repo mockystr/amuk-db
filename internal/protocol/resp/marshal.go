@@ -57,7 +57,7 @@ func marshalArray(v Value) ([]byte, error) {
 	buf.WriteByte('\r')
 	buf.WriteByte('\n')
 	for i := 0; i < len(v.array); i++ {
-		data, err := v.array[i].marshal()
+		data, err := v.array[i].Marshal()
 		if err != nil {
 			return nil, err
 		}

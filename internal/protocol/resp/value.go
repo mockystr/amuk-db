@@ -69,7 +69,7 @@ func (v Value) Type() Type {
 	return v.typ
 }
 
-func (v Value) marshal() ([]byte, error) {
+func (v Value) Marshal() ([]byte, error) {
 	switch v.typ {
 	case '-', '+':
 		return marshalSimple(v.typ, v.str)

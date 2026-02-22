@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"log/slog"
+	"strconv"
 	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
@@ -39,7 +40,7 @@ func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, err
 		return resp.NewArray([]resp.Value{
 			resp.NewBulkString("REPLCONF"),
 			resp.NewBulkString("ACK"),
-			resp.NewBulkString("0"),
+			resp.NewBulkString(strconv.Itoa(h.replicator.Offset())),
 		}), nil
 	default:
 		// mute unknown cmd errors here
