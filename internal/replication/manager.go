@@ -208,11 +208,20 @@ func (m *Manager) applyMutatingCmdsFromMaster(ctx context.Context, cl *client.Cl
 			continue
 		}
 
+		needToSendResponse := handler.ResponseToMaster(cmd.Array())
+
 		switch handler := handler.(type) {
 		case command.UnaryHandler:
-			_, err := handler.Unary(ctx, inCmd)
+			response, err := handler.Unary(ctx, inCmd)
 			if err != nil {
 				return err
+			}
+
+			if needToSendResponse {
+				if err := cl.Send(response); err != nil {
+					m.log.Error("failed to send response to master", "cmd", cmd.String(), "err", err)
+					return err
+				}
 			}
 		default:
 			m.log.Error("unexpected handler type", "cmd", cmd.String(), "handler", handler)

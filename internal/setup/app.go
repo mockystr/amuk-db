@@ -20,9 +20,8 @@ type App struct {
 	ExtraGoroutines []func(context.Context)
 }
 
-func NewApp(log *slog.Logger) (*App, func(), error) {
+func NewApp(log *slog.Logger, config *Config) (*App, func(), error) {
 	var extraGoroutines []func(context.Context)
-	config := NewConfig()
 
 	store := createStore(log, config)
 	if err := store.Initialize(); err != nil {

@@ -19,9 +19,8 @@ func NewGet(store storage.Contract) *Get {
 	}
 }
 
-func (h *Get) IsMutating([]resp.Value) bool {
-	return false
-}
+func (h *Get) IsMutating([]resp.Value) bool       { return false }
+func (h *Get) ResponseToMaster([]resp.Value) bool { return false }
 
 func (h *Get) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) != 2 {

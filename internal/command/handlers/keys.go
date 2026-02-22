@@ -18,9 +18,8 @@ func NewKeys(store storage.Contract) *Keys {
 	}
 }
 
-func (h *Keys) IsMutating([]resp.Value) bool {
-	return false
-}
+func (h *Keys) IsMutating([]resp.Value) bool       { return false }
+func (h *Keys) ResponseToMaster([]resp.Value) bool { return false }
 
 func (h *Keys) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	if err := h.Validate(cmd); err != nil {

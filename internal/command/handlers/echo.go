@@ -13,9 +13,8 @@ func NewEcho() *Echo {
 	return &Echo{}
 }
 
-func (h *Echo) IsMutating([]resp.Value) bool {
-	return false
-}
+func (h *Echo) IsMutating([]resp.Value) bool       { return false }
+func (h *Echo) ResponseToMaster([]resp.Value) bool { return false }
 
 func (h *Echo) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
 	if len(cmd) != 2 {

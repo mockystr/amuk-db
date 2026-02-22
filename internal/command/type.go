@@ -15,6 +15,7 @@ type (
 
 type Handler interface {
 	IsMutating(cmd []resp.Value) bool
+	ResponseToMaster(cmd []resp.Value) bool
 }
 
 type UnaryHandler interface {

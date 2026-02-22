@@ -40,13 +40,15 @@ func run(callback cmdCallback) (resultErr error) {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
+	config := NewConfig()
+
 	log := slog.New(
 		slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 			Level: slog.LevelInfo,
 		}),
-	)
+	).With("role", config.Replication.Role)
 
-	app, clean, err := NewApp(log)
+	app, clean, err := NewApp(log, config)
 	if err != nil {
 		return err
 	}

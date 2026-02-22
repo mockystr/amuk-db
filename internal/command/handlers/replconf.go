@@ -22,8 +22,10 @@ func NewReplconf(log *slog.Logger, replicator *replication.Manager) *Replconf {
 	}
 }
 
-func (h *Replconf) IsMutating([]resp.Value) bool {
-	return false
+func (h *Replconf) IsMutating([]resp.Value) bool { return false }
+
+func (h *Replconf) ResponseToMaster(cmd []resp.Value) bool {
+	return len(cmd) > 1 && strings.ToUpper(cmd[1].String()) == "GETACK"
 }
 
 func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, error) {
@@ -40,6 +42,7 @@ func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, err
 			resp.NewBulkString("0"),
 		}), nil
 	default:
-		return resp.NullValue, command.ErrUnknownCommand
+		// mute unknown cmd errors here
+		return resp.OkValue, nil
 	}
 }

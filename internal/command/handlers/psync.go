@@ -28,9 +28,8 @@ func NewPsync(log *slog.Logger, store storage.Contract, replicator *replication.
 	}
 }
 
-func (h *Psync) IsMutating([]resp.Value) bool {
-	return false
-}
+func (h *Psync) IsMutating([]resp.Value) bool       { return false }
+func (h *Psync) ResponseToMaster([]resp.Value) bool { return false }
 
 func (h *Psync) Stream(ctx context.Context, inCmds []resp.Value, outCmds command.StreamOut) error {
 	var err error

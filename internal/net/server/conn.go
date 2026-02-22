@@ -52,7 +52,6 @@ func (h *ConnectionHandler) handle(ctx context.Context, reader *resp.Reader, wri
 	switch handler := handler.(type) {
 	case command.UnaryHandler:
 		response, err := handler.Unary(ctx, inCmd)
-		fmt.Printf("going to send response %v\n", response)
 		if err != nil {
 			return writer.WriteError(err)
 		}
