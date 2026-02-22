@@ -291,14 +291,6 @@ func (m *Manager) Wait(ctx context.Context, minReplicasCount int) (int, error) {
 		return 0, nil
 	}
 
-	count := 0
-	m.subscribers.Range(func(k, v interface{}) bool {
-		count++
-		return true
-	})
-
-	return count, nil
-
 	currentOffset := m.offset
 	readyCount := 0
 	readyReplicasCh := make(chan struct{}, 1)
