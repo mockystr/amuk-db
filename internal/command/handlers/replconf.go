@@ -34,10 +34,9 @@ func (h *Replconf) Unary(ctx context.Context, cmd []resp.Value) (resp.Value, err
 
 	switch strings.ToUpper(cmd[1].String()) {
 	case "GETACK":
-		h.log.Info("zxcxzc")
 		return resp.NewArray([]resp.Value{
-			resp.NewBulkString("replconf"),
-			resp.NewBulkString("ack"),
+			resp.NewBulkString("REPLCONF"),
+			resp.NewBulkString("ACK"),
 			resp.NewBulkString("0"),
 		}), nil
 	default:
