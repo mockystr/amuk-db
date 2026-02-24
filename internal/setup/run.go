@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/codecrafters-io/redis-starter-go/internal/observability/logger"
 )
 
 const (
@@ -43,10 +45,18 @@ func run(callback cmdCallback) (resultErr error) {
 	config := NewConfig()
 
 	log := slog.New(
-		slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-			Level: slog.LevelInfo,
-		}),
-	).With("role", config.Replication.Role)
+		logger.NewContextHandler(
+			slog.NewJSONHandler(
+				os.Stdout,
+				&slog.HandlerOptions{
+					Level: slog.LevelInfo,
+				},
+			),
+		),
+	)
+	log = log.With("port", config.Server.Port)
+	log = log.With("role", config.Replication.Role)
+	log = log.With("node_id", config.Replication.InitialID)
 
 	app, clean, err := NewApp(log, config)
 	if err != nil {

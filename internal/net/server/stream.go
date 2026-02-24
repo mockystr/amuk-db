@@ -22,8 +22,6 @@ func (s *stream) Send(ctx context.Context, cmd resp.Value) error {
 func (s *stream) Recv(ctx context.Context) (resp.Value, error) {
 	resCh := make(chan resp.Value, 1)
 	errCh := make(chan error, 1)
-	defer close(resCh)
-	defer close(errCh)
 
 	go func() {
 		v, err := s.reader.ReadValue(true)

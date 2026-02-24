@@ -3,9 +3,11 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"sync"
 
 	"github.com/codecrafters-io/redis-starter-go/internal/command"
 	"github.com/codecrafters-io/redis-starter-go/internal/protocol/resp"
@@ -18,6 +20,7 @@ type Psync struct {
 	log        *slog.Logger
 	store      storage.Contract
 	replicator *replication.Manager
+	mu         sync.Mutex  // protects stream Send/Recv during concurrent callback calls
 }
 
 func NewPsync(log *slog.Logger, store storage.Contract, replicator *replication.Manager) *Psync {
@@ -39,31 +42,37 @@ func (h *Psync) Stream(ctx context.Context, initialCmds []resp.Value, stream com
 		return err
 	}
 
+	replicaId := uuid.New()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	replicaId := uuid.New()
 	callback := func(ctx context.Context, val resp.Value, waitResp bool) (resp.Value, error) {
-		var err error
-		defer func() {
-			if err != nil {
+		err := stream.Send(ctx, val)
+		if err != nil {
+			h.log.ErrorContext(ctx, "failed to send command", "error", err)
+
+			// context cancellation while waiting response doesn't stop replication logic
+			if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+				h.log.ErrorContext(ctx, "errors reason is not context abortion. cancelling replication", "error", err)
 				cancel()
 			}
-		}()
-
-		err = stream.Send(ctx, val)
-		if err != nil {
 			return resp.Value{}, err
 		}
 		if !waitResp {
 			return resp.Value{}, nil
 		}
 
-		var recvCmd resp.Value
-		recvCmd, err = stream.Recv(ctx)
+		recvCmd, err := stream.Recv(ctx)
 		if err != nil {
+			h.log.ErrorContext(ctx, "failed to receive command", "error", err)
+			// context cancellation while waiting response doesn't stop replication logic
+			if !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+				h.log.ErrorContext(ctx, "errors reason is not context abortion. cancelling replication", "error", err)
+				cancel()
+			}
 			return resp.Value{}, err
 		}
+		h.log.InfoContext(ctx, "handled callback", "cmd", val.String(), "replica_node_id_from_handler", replicaId)
 		return recvCmd, nil
 	}
 	h.replicator.SubscribeOnMutatingCmds(replicaId, callback)

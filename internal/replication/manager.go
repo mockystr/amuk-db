@@ -89,24 +89,25 @@ func (m *Manager) Synchronize(ctx context.Context) {
 		return
 	}
 
-	m.log.Info("starting synchronization")
+	ctx = context.WithValue(ctx, "replica_port", m.port)
+	m.log.InfoContext(ctx, "starting synchronization")
 
 	cl, err := client.New(m.masterHost, m.masterPort)
 	if err != nil {
-		m.log.Error("failed to connect to master", "error", err)
+		m.log.ErrorContext(ctx, "failed to connect to master", "error", err)
 		return
 	}
 	defer cl.Close()
 
 	if err := m.handshake(cl); err != nil {
-		m.log.Error("failed to handshake", "err", err)
+		m.log.ErrorContext(ctx, "failed to handshake", "err", err)
 		return
 	}
 
-	m.log.Info("handshake complete")
+	m.log.InfoContext(ctx, "handshake complete")
 
 	if err = m.applyMutatingCmdsFromMaster(ctx, cl); err != nil {
-		m.log.Error("failed to apply mutating commands", "err", err)
+		m.log.ErrorContext(ctx, "failed to apply mutating commands", "err", err)
 	}
 	return
 }
@@ -162,7 +163,8 @@ func (m *Manager) handshakeReplConfPsync(cl *client.Client) error {
 func (m *Manager) handshakePsync(cl *client.Client) error {
 	return cl.Send(resp.NewArray(
 		resp.NewBulkString("psync"),
-		resp.NewBulkString(m.id),
+		// always unknown replication id for handshake
+		resp.NewBulkString(UnknownReplicaID),
 		resp.NewBulkString("-1"),
 	))
 }
@@ -189,14 +191,14 @@ func (m *Manager) applyMutatingCmdsFromMaster(ctx context.Context, cl *client.Cl
 	if err != nil {
 		return err
 	}
-	m.log.Info("received command", "cmd", cmd.String())
+	m.log.InfoContext(ctx, "received command", "cmd", cmd.String())
 
 	// we expect here rdb snapshot without trailing
 	cmd, err = cl.Recv(false)
 	if err != nil {
 		return err
 	}
-	m.log.Info("received command", "cmd", cmd.String())
+	m.log.InfoContext(ctx, "received command", "cmd", cmd.String())
 
 	for {
 		select {
@@ -209,15 +211,15 @@ func (m *Manager) applyMutatingCmdsFromMaster(ctx context.Context, cl *client.Cl
 		if err != nil {
 			return err
 		}
-		m.log.Info("received command", "cmd", cmd.String())
+		m.log.InfoContext(ctx, "received command", "cmd", cmd.String())
 		if cmd.Type() != resp.ArrayType {
-			m.log.Error("unexpected command type", "cmd", cmd.String())
+			m.log.ErrorContext(ctx, "unexpected command type", "cmd", cmd.String())
 		}
 
 		inCmd := cmd.Array()
 		handler, err := m.dispatch(inCmd)
 		if err != nil {
-			m.log.Error("failed to dispatch command", "cmd", cmd.String(), "err", err)
+			m.log.ErrorContext(ctx, "failed to dispatch command", "cmd", cmd.String(), "err", err)
 			continue
 		}
 
@@ -232,21 +234,24 @@ func (m *Manager) applyMutatingCmdsFromMaster(ctx context.Context, cl *client.Cl
 
 			if needToSendResponse {
 				if err := cl.Send(response); err != nil {
-					m.log.Error("failed to send response to master", "cmd", cmd.String(), "err", err)
+					m.log.ErrorContext(ctx, "failed to send response to master", "cmd", cmd.String(), "err", err)
 					return err
 				}
 			}
 		default:
-			m.log.Error("unexpected handler type", "cmd", cmd.String(), "handler", handler)
+			m.log.ErrorContext(ctx, "unexpected handler type", "cmd", cmd.String(), "handler", handler)
 			return command.ErrUnknownCommand
 		}
 
 		b, err := cmd.Marshal()
 		if err != nil {
-			m.log.Error("failed to marshal command", "cmd", cmd.String(), "err", err)
+			m.log.ErrorContext(ctx, "failed to marshal command", "cmd", cmd.String(), "err", err)
 			return err
 		}
-		m.offset += len(b)
+
+		if handler.IsMutating(inCmd) {
+			m.offset += len(b)
+		}
 	}
 }
 
@@ -258,7 +263,7 @@ func (m *Manager) SubscribeOnMutatingCmds(id uuid.UUID, callback SubscriberCallb
 	}
 
 	m.subscribers.Store(id, callback)
-	m.log.Info("registered replica", "id", id)
+	m.log.Info("registered replica", "replica_node_id", id)
 }
 
 func (m *Manager) UnsubscribeOnMutatingCmds(id uuid.UUID, reason string) {
@@ -267,7 +272,7 @@ func (m *Manager) UnsubscribeOnMutatingCmds(id uuid.UUID, reason string) {
 	}
 
 	m.subscribers.Delete(id)
-	m.log.Info("unregistered replica", "id", id, "reason", reason)
+	m.log.Info("unregistered replica", "replica_node_id", id, "reason", reason)
 }
 
 func (m *Manager) SpreadMutatingCmd(cmd resp.Value) {
@@ -276,13 +281,15 @@ func (m *Manager) SpreadMutatingCmd(cmd resp.Value) {
 	}
 
 	m.subscribers.Range(func(k, v interface{}) bool {
-		callback := v.(SubscriberCallback)
-		if _, err := callback(m.ctx, cmd, false); err != nil {
+		replicaNodeId := k.(uuid.UUID)
+		ctx := context.WithValue(m.ctx, "replica_node_id", replicaNodeId.String())
+		if _, err := v.(SubscriberCallback)(ctx, cmd, false); err != nil {
 			m.UnsubscribeOnMutatingCmds(k.(uuid.UUID), err.Error())
 		}
 		return true
 	})
 
+	m.log.Info("moving offset", "cmd", cmd.String())
 	m.offset += len(lo.Must(cmd.Marshal()))
 }
 
@@ -293,8 +300,8 @@ func (m *Manager) Wait(ctx context.Context, minReplicasCount int) (int, error) {
 
 	currentOffset := m.offset
 	readyCount := 0
-	readyReplicasCh := make(chan struct{}, 1)
-	defer close(readyReplicasCh)
+	readyReplicasCh := make(chan struct{}, 10)
+	//defer close(readyReplicasCh)
 
 	cmd := resp.NewArray(
 		resp.NewBulkString("REPLCONF"),
@@ -302,40 +309,50 @@ func (m *Manager) Wait(ctx context.Context, minReplicasCount int) (int, error) {
 		resp.NewBulkString("*"),
 	)
 
+	totalCount := 0
 	m.subscribers.Range(func(k, v interface{}) bool {
-		callback := v.(SubscriberCallback)
+		totalCount++
 
 		go func() {
+			replicaNodeId := k.(uuid.UUID)
+			callback := v.(SubscriberCallback)
+			ctx = context.WithValue(ctx, "replica_node_id", replicaNodeId.String())
+			m.log.InfoContext(ctx, "waiting for replica")
+
 			for {
 				select {
 				case <-ctx.Done():
+					m.log.ErrorContext(ctx, "timed out waiting for replica")
 					return
 				default:
 				}
 
 				res, err := callback(ctx, cmd, true)
+				m.log.InfoContext(ctx, "successfully got response from callback", "res", res.String(), "err", err)
 				if err != nil {
 					return
 				}
 
 				arr := res.Array()
 				if len(arr) != 3 {
-					m.log.Error("unexpected result length, got res", "received", arr)
+					m.log.ErrorContext(ctx, "unexpected result length, got res", "received", arr)
 					return
 				}
 
 				replicaOffset := arr[2].Integer()
 				if currentOffset <= replicaOffset {
+					m.log.InfoContext(ctx, "successfully got replica offset", "replica_offset", replicaOffset)
 					readyReplicasCh <- struct{}{}
 					return
 				}
 
-				m.log.Info("replica is behind master. wait before next try", "master_offset", currentOffset, "replica_offset", replicaOffset)
-				time.Sleep(200 * time.Millisecond)
+				m.log.InfoContext(ctx, "replica is behind master. wait before next try", "master_offset", currentOffset, "replica_offset", replicaOffset)
+				time.Sleep(5 * time.Millisecond)
 			}
 		}()
 		return true
 	})
+	m.log.InfoContext(ctx, "waiting replicas", "total_count", totalCount)
 
 	for {
 		select {

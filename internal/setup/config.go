@@ -61,7 +61,7 @@ func NewConfig() *Config {
 		replicationConfig.Role = replication.Slave
 		replicationConfig.MasterHost = parts[0]
 		replicationConfig.MasterPort = lo.Must(strconv.Atoi(parts[1]))
-		replicationConfig.InitialID = replication.UnknownReplicaID
+		//replicationConfig.InitialID = replication.UnknownReplicaID
 	}
 
 	return &Config{

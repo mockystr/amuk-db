@@ -1,0 +1,220 @@
+Initiating test run...
+
+[32m⚡ This is a turbo test run. https://codecrafters.io/turbo[0m
+
+Running tests on your code. Logs should appear shortly...
+
+[33m[compile][0m Moved ./.codecrafters/run.sh → ./your_program.sh
+[33m[compile][0m [32mCompilation successful.[0m
+
+Debug = true
+
+[33m[tester::#NA2] [0m[94mRunning tests for Stage #NA2 (Replication - WAIT with multiple commands)[0m
+[33m[tester::#NA2] [0m[94m$ ./your_program.sh --port 6379[0m
+[33m[tester::#NA2] [0m[94mProceeding to create 3 replicas.[0m
+[33m[tester::#NA2] [setup] [0m[94mCreating 3 replicas:[0m
+[33m[tester::#NA2] [setup] [0m[94m1. replica@6380 (Listening port = 6380)[0m
+[33m[tester::#NA2] [setup] [0m[94m2. replica@6381 (Listening port = 6381)[0m
+[33m[tester::#NA2] [setup] [0m[94m3. replica@6382 (Listening port = 6382)[0m
+[33m[tester::#NA2] [0m[36mCreating replica@6380[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:51.944138666Z","level":"WARN","msg":"rdb file does not exist","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","path":"local/dump.rdb"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:51.944253834Z","level":"INFO","msg":"running cmd","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1"}[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[94m$ redis-cli PING[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mSent bytes: "*1\r\n$4\r\nPING\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived bytes: "+PONG\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived RESP simple string: "PONG"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[92m✔︎ Received "PONG"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[94m> REPLCONF listening-port 6380[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$14\r\nlistening-port\r\n$4\r\n6380\r\n"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.045020028Z","level":"INFO","msg":"got replconf","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","key":"listening-port","value":"6380"}[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[94m> REPLCONF capa psync2[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$4\r\ncapa\r\n$6\r\npsync2\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.046374409Z","level":"INFO","msg":"got replconf","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","key":"capa","value":"psync2"}[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[94m> PSYNC ? -1[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mSent bytes: "*3\r\n$5\r\nPSYNC\r\n$1\r\n?\r\n$2\r\n-1\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived bytes: "+FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived RESP simple string: "FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[92m✔︎ Received "FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReading RDB file...[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.047973184Z","level":"INFO","msg":"registered replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"ec6943de-e85d-4640-91b8-5c322145ee64"}[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[36mReceived bytes: "$18\r\nREDIS0011\xff\xc0\"\x8a\x8dt8\x97b"[0m
+[33m[tester::#NA2] [handshake] [replica@6380] [0m[92mReceived RDB file[0m
+[33m[tester::#NA2] [0m[36mCreating replica@6381[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[94m$ redis-cli PING[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mSent bytes: "*1\r\n$4\r\nPING\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived bytes: "+PONG\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived RESP simple string: "PONG"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[92m✔︎ Received "PONG"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[94m> REPLCONF listening-port 6381[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$14\r\nlistening-port\r\n$4\r\n6381\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.052507395Z","level":"INFO","msg":"got replconf","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","key":"listening-port","value":"6381"}[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[94m> REPLCONF capa psync2[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$4\r\ncapa\r\n$6\r\npsync2\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.05381474Z","level":"INFO","msg":"got replconf","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","key":"capa","value":"psync2"}[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[94m> PSYNC ? -1[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mSent bytes: "*3\r\n$5\r\nPSYNC\r\n$1\r\n?\r\n$2\r\n-1\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived bytes: "+FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived RESP simple string: "FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[92m✔︎ Received "FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReading RDB file...[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.055019036Z","level":"INFO","msg":"registered replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"0079fe0a-f6ff-4ec5-a240-4223dc59b74f"}[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[36mReceived bytes: "$18\r\nREDIS0011\xff\xc0\"\x8a\x8dt8\x97b"[0m
+[33m[tester::#NA2] [handshake] [replica@6381] [0m[92mReceived RDB file[0m
+[33m[tester::#NA2] [0m[36mCreating replica@6382[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[94m$ redis-cli PING[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mSent bytes: "*1\r\n$4\r\nPING\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived bytes: "+PONG\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived RESP simple string: "PONG"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[92m✔︎ Received "PONG"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[94m> REPLCONF listening-port 6382[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$14\r\nlistening-port\r\n$4\r\n6382\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.059905059Z","level":"INFO","msg":"got replconf","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","key":"listening-port","value":"6382"}[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[94m> REPLCONF capa psync2[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$4\r\ncapa\r\n$6\r\npsync2\r\n"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.061697869Z","level":"INFO","msg":"got replconf","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","key":"capa","value":"psync2"}[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[94m> PSYNC ? -1[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mSent bytes: "*3\r\n$5\r\nPSYNC\r\n$1\r\n?\r\n$2\r\n-1\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived bytes: "+FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0\r\n"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived RESP simple string: "FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.063394784Z","level":"INFO","msg":"registered replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225"}[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[92m✔︎ Received "FULLRESYNC 3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1 0"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReading RDB file...[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[36mReceived bytes: "$18\r\nREDIS0011\xff\xc0\"\x8a\x8dt8\x97b"[0m
+[33m[tester::#NA2] [handshake] [replica@6382] [0m[92mReceived RDB file[0m
+[33m[tester::#NA2] [test] [client] [0m[94m$ redis-cli SET foo 123[0m
+[33m[tester::#NA2] [test] [client] [0m[36mSent bytes: "*3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\n123\r\n"[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.067077048Z","level":"INFO","msg":"moving offset","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","cmd":"[SET foo 123]"}[0m
+[33m[tester::#NA2] [test] [client] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [test] [client] [0m[94m> WAIT 1 500[0m
+[33m[tester::#NA2] [test] [client] [0m[36mSent bytes: "*3\r\n$4\r\nWAIT\r\n$1\r\n1\r\n$3\r\n500\r\n"[0m
+[33m[tester::#NA2] [test] [0m[94mTesting Replica: replica@6380[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[94mExpecting "SET foo 123" to be propagated[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived bytes: "*3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\n123\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived RESP array: ["SET", "foo", "123"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[92m✔︎ Received ["SET", "foo", "123"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[94mExpecting "REPLCONF GETACK *" from Master[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.068913178Z","level":"INFO","msg":"waiting replicas","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","total_count":3}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.068923716Z","level":"INFO","msg":"waiting for replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"0079fe0a-f6ff-4ec5-a240-4223dc59b74f"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.068945462Z","level":"INFO","msg":"waiting for replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"ec6943de-e85d-4640-91b8-5c322145ee64"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.068955678Z","level":"INFO","msg":"waiting for replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225"}[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived bytes: "*3\r\n$8\r\nREPLCONF\r\n$6\r\nGETACK\r\n$1\r\n*\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived RESP array: ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[92m✔︎ Received ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mSending ACK to Master[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[94m> REPLCONF ACK 31[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$3\r\nACK\r\n$2\r\n31\r\n"[0m
+[33m[tester::#NA2] [test] [0m[94mTesting Replica: replica@6381[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[94mExpecting "SET foo 123" to be propagated[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived bytes: "*3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\n123\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived RESP array: ["SET", "foo", "123"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[92m✔︎ Received ["SET", "foo", "123"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[94mExpecting "REPLCONF GETACK *" from Master[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.071290937Z","level":"INFO","msg":"handled callback","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","cmd":"[REPLCONF GETACK *]","replica_node_id":"ec6943de-e85d-4640-91b8-5c322145ee64"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.071347438Z","level":"INFO","msg":"successfully got replica offset","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_offset":31,"replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.071370226Z","level":"ERROR","msg":"failed to receive command","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","error":"context canceled","replica_node_id":"0079fe0a-f6ff-4ec5-a240-4223dc59b74f"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.071360262Z","level":"ERROR","msg":"failed to receive command","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","error":"context canceled","replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225"}[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived bytes: "*3\r\n$8\r\nREPLCONF\r\n$6\r\nGETACK\r\n$1\r\n*\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived RESP array: ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[92m✔︎ Received ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mNot sending ACK to Master[0m
+[33m[tester::#NA2] [test] [0m[94mTesting Replica: replica@6382[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[94mExpecting "SET foo 123" to be propagated[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived bytes: "*3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\n123\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived RESP array: ["SET", "foo", "123"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[92m✔︎ Received ["SET", "foo", "123"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[94mExpecting "REPLCONF GETACK *" from Master[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived bytes: "*3\r\n$8\r\nREPLCONF\r\n$6\r\nGETACK\r\n$1\r\n*\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived RESP array: ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[92m✔︎ Received ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mNot sending ACK to Master[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived bytes: ":1\r\n"[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived RESP integer: 1[0m
+[33m[tester::#NA2] [test] [0m[92mPassed first WAIT test.[0m
+[33m[tester::#NA2] [test] [client] [0m[94m> SET baz 789[0m
+[33m[tester::#NA2] [test] [client] [0m[36mSent bytes: "*3\r\n$3\r\nSET\r\n$3\r\nbaz\r\n$3\r\n789\r\n"[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived bytes: "+OK\r\n"[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived RESP simple string: "OK"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.076169031Z","level":"INFO","msg":"moving offset","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","cmd":"[SET baz 789]"}[0m
+[33m[tester::#NA2] [test] [client] [0m[92m✔︎ Received "OK"[0m
+[33m[tester::#NA2] [test] [client] [0m[94m> WAIT 3 2000[0m
+[33m[tester::#NA2] [test] [client] [0m[36mSent bytes: "*3\r\n$4\r\nWAIT\r\n$1\r\n3\r\n$4\r\n2000\r\n"[0m
+[33m[tester::#NA2] [test] [0m[94mTesting Replica: replica@6380[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[94mExpecting "SET baz 789" to be propagated[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived bytes: "*3\r\n$3\r\nSET\r\n$3\r\nbaz\r\n$3\r\n789\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived RESP array: ["SET", "baz", "789"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[92m✔︎ Received ["SET", "baz", "789"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[94mExpecting "REPLCONF GETACK *" from Master[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived bytes: "*3\r\n$8\r\nREPLCONF\r\n$6\r\nGETACK\r\n$1\r\n*\r\n"[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.07744633Z","level":"INFO","msg":"waiting replicas","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","total_count":3}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.07744957Z","level":"INFO","msg":"waiting for replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"ec6943de-e85d-4640-91b8-5c322145ee64"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.077457889Z","level":"INFO","msg":"waiting for replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"0079fe0a-f6ff-4ec5-a240-4223dc59b74f"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.077471334Z","level":"INFO","msg":"waiting for replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225"}[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mReceived RESP array: ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[92m✔︎ Received ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mSending ACK to Master[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[94m> REPLCONF ACK 99[0m
+[33m[tester::#NA2] [test] [replica@6380] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$3\r\nACK\r\n$2\r\n99\r\n"[0m
+[33m[tester::#NA2] [test] [0m[94mTesting Replica: replica@6381[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[94mExpecting "SET baz 789" to be propagated[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.0792916Z","level":"INFO","msg":"handled callback","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","cmd":"[REPLCONF GETACK *]","replica_node_id":"0079fe0a-f6ff-4ec5-a240-4223dc59b74f"}[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived bytes: "*3\r\n$3\r\nSET\r\n$3\r\nbaz\r\n$3\r\n789\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived RESP array: ["SET", "baz", "789"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[92m✔︎ Received ["SET", "baz", "789"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[94mExpecting "REPLCONF GETACK *" from Master[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:52.07950398Z","level":"INFO","msg":"successfully got replica offset","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_offset":99,"replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225"}[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived bytes: "*3\r\n$8\r\nREPLCONF\r\n$6\r\nGETACK\r\n$1\r\n*\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mReceived RESP array: ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[92m✔︎ Received ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mSending ACK to Master[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[94m> REPLCONF ACK 99[0m
+[33m[tester::#NA2] [test] [replica@6381] [0m[36mSent bytes: "*3\r\n$8\r\nREPLCONF\r\n$3\r\nACK\r\n$2\r\n99\r\n"[0m
+[33m[tester::#NA2] [test] [0m[94mTesting Replica: replica@6382[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[94mExpecting "SET baz 789" to be propagated[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived bytes: "*3\r\n$3\r\nSET\r\n$3\r\nbaz\r\n$3\r\n789\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived RESP array: ["SET", "baz", "789"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[92m✔︎ Received ["SET", "baz", "789"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[94mExpecting "REPLCONF GETACK *" from Master[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived bytes: "*3\r\n$8\r\nREPLCONF\r\n$6\r\nGETACK\r\n$1\r\n*\r\n"[0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mReceived RESP array: ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[92m✔︎ Received ["REPLCONF", "GETACK", "*"][0m
+[33m[tester::#NA2] [test] [replica@6382] [0m[36mNot sending ACK to Master[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:54.078775928Z","level":"ERROR","msg":"failed to receive command","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","error":"context deadline exceeded","replica_node_id":"0079fe0a-f6ff-4ec5-a240-4223dc59b74f"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:54.078800309Z","level":"ERROR","msg":"failed to receive command","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","error":"context deadline exceeded","replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225"}[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived bytes: ":1\r\n"[0m
+[33m[tester::#NA2] [test] [client] [0m[36mReceived RESP integer: 1[0m
+[33m[tester::#NA2] [0m[91mExpected 2, got 1[0m
+[33m[tester::#NA2] [0m[91mTest failed[0m
+[33m[tester::#NA2] [0m[36mTerminating program[0m
+[33m[your_program] [0m[0mConnection closed by remote host[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:54.084364343Z","level":"INFO","msg":"unregistered replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"c88e2a11-5054-48e0-b972-ce05ffe26225","reason":"closing"}[0m
+[33m[your_program] [0m[0mConnection closed by remote host[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:54.084406688Z","level":"INFO","msg":"waiting for goroutines to finish","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:54.084487444Z","level":"INFO","msg":"finished","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1"}[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:54.084414136Z","level":"INFO","msg":"unregistered replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"ec6943de-e85d-4640-91b8-5c322145ee64","reason":"closing"}[0m
+[33m[your_program] [0m[0mapplication finished with an error err=error acceping connection: accept tcp [::]:6379: use of closed network connectionConnection closed by remote host[0m
+[33m[your_program] [0m[0m{"time":"2026-02-23T14:01:54.084422496Z","level":"INFO","msg":"unregistered replica","port":6379,"role":"master","node_id":"3ca84cb1913f1f9dd4f5385d0b9ef4aff259f3a1","replica_node_id":"0079fe0a-f6ff-4ec5-a240-4223dc59b74f","reason":"closing"}[0m
+[33m[your_program] [0m[0mConnection closed by remote host[0m
+[33m[tester::#NA2] [0m[36mProgram terminated successfully[0m
+
+View our article on debugging test failures: https://codecrafters.io/debug
+

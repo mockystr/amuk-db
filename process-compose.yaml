@@ -18,3 +18,19 @@ processes:
     depends_on:
       master:
         condition: process_started
+
+  slave2:
+    command: "go run cmd/server/main.go --port 6381 --replicaof \"127.0.0.1 6379\""
+    availability:
+      restart: "always"
+    depends_on:
+      master:
+        condition: process_started
+
+  slave3:
+    command: "go run cmd/server/main.go --port 6382 --replicaof \"127.0.0.1 6379\""
+    availability:
+      restart: "always"
+    depends_on:
+      master:
+        condition: process_started
